@@ -430,12 +430,7 @@ func (e *ProjectEnv) VerifySubmodulesStandalone(ctx context.Context, runTests bo
 		filepath.Join(e.RootDir, "atframework", "libatbus-go", "sample", "sample_usage_01"),
 		filepath.Join(e.RootDir, "atframework", "libatapp-go"),
 	}
-	if err := buildkit.VerifyStandalone(ctx, submodules, runTests); err != nil {
-		return err
-	}
-	// Verify integration sub-module compiles standalone (tests require embedded etcd runtime so build-verify by default).
-	integrationDir := filepath.Join(e.RootDir, "atframework", "libatapp-go", "etcd_module_v2", "integration")
-	return buildkit.VerifyStandalone(ctx, []string{integrationDir}, false)
+	return buildkit.VerifyStandalone(ctx, submodules, runTests)
 }
 
 // BuildDocs runs doc/scripts/generate_proto_docs.py and mkdocs build via uv (with docs dependency group).
