@@ -91,7 +91,7 @@ git commit --no-verify
 
 - Go（golang）
 - `goimports`：`go install golang.org/x/tools/cmd/goimports@latest`
-- `golangci-lint`：`go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.6.0`
+- 在仓库根目录运行 `mise install`，按 [mise.toml](../../mise.toml) 安装 `golangci-lint`。
 
 ## 🔍 故障排除
 

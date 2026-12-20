@@ -80,8 +80,8 @@ func (m *UserRandomPoolManager) UnpackItem(ctx cd.RpcContext, itemOffset *public
 
 /////////////////////// NOT_IMPLEMENTED //////////////////////////////
 
-func (m *UserRandomPoolManager) GenerateItemInstanceFromCfgOffset(ctx cd.RpcContext, itemOffset *public_protocol_common.Readonly_DItemOffset) (*public_protocol_common.DItemInstance, data.Result) {
-	if itemOffset == nil {
+func (m *UserRandomPoolManager) GenerateItemInstanceFromCfgOffset(ctx cd.RpcContext, itemOffset public_protocol_common.Readonly_DItemOffset) (*public_protocol_common.DItemInstance, data.Result) {
+	if itemOffset.IsNil() {
 		return nil, cd.CreateRpcResultError(fmt.Errorf("itemOffset is nil"), public_protocol_pbdesc.EnErrorCode_EN_ERR_INVALID_PARAM)
 	}
 

@@ -340,7 +340,7 @@ func (u *User) CreateInit(ctx cd.RpcContext, versionType uint32) {
 	// 玩家出身表
 	initItemCfg := config.GetConfigManager().GetCurrentConfigGroup().GetExcelUserInitializeItemsAllOfIndex()
 	if initItemCfg != nil {
-		var initItems []*public_protocol_common.Readonly_DItemOffset
+		var initItems []public_protocol_common.Readonly_DItemOffset
 		for _, itemCfg := range *initItemCfg {
 			if itemCfg.GetItem().GetTypeId() == 0 || itemCfg.GetItem().GetCount() <= 0 {
 				continue

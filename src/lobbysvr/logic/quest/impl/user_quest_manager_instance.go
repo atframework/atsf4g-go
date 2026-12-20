@@ -161,7 +161,7 @@ func (m *UserQuestManager) GenerateItemInstanceFromBasic(_ cd.RpcContext,
 }
 
 func (m *UserQuestManager) GenerateItemInstanceFromCfgOffset(_ cd.RpcContext,
-	_ *public_protocol_common.Readonly_DItemOffset,
+	_ public_protocol_common.Readonly_DItemOffset,
 ) (*public_protocol_common.DItemInstance, data.Result) {
 	return nil, cd.CreateRpcResultOk()
 }
@@ -323,7 +323,7 @@ func (m *UserQuestManager) buildUserQuestIndexes(ctx cd.RpcContext) {
 }
 
 func (m *UserQuestManager) insertUserQuestIndexes(_ cd.RpcContext, questCfg *public_protocol_config.Readonly_ExcelQuestList) {
-	for _, progressCfg := range questCfg.GetProgress() {
+	for _, progressCfg := range questCfg.GetProgress().All() {
 		progressType := progressCfg.GetProgressParamOneofCase()
 		param1 := GetProgressCfgParam1Value(progressCfg)
 		if _, ok := m.progressKeyIndex[progressType]; !ok {
@@ -342,7 +342,7 @@ func (m *UserQuestManager) insertUserQuestIndexes(_ cd.RpcContext, questCfg *pub
 }
 
 func (m *UserQuestManager) removeUserQuestIndexes(_ cd.RpcContext, questCfg *public_protocol_config.Readonly_ExcelQuestList) {
-	for _, progressCfg := range questCfg.GetProgress() {
+	for _, progressCfg := range questCfg.GetProgress().All() {
 		progressType := progressCfg.GetProgressParamOneofCase()
 		param1 := GetProgressCfgParam1Value(progressCfg)
 		progressKeyMap, ok := m.progressKeyIndex[progressType][param1]
@@ -480,7 +480,7 @@ func (m *UserQuestManager) triggerEventInner(ctx cd.RpcContext, eventItem EventQ
 	// m.tryPeriodRest(ctx, ctx.GetNow())
 
 	// 任务进度更新
-	for _, pregressType := range triggerCfg.GetProgressTypes() {
+	for _, pregressType := range triggerCfg.GetProgressTypes().All() {
 		m.updateQuestProgressByType(ctx, eventItem.EventType, pregressType, eventItem.Params)
 	}
 }
@@ -542,7 +542,7 @@ func (m *UserQuestManager) updateQuestProgressByType(ctx cd.RpcContext,
 				continue
 			}
 			progressCfg := GetProgressCfgByUniqueId(progressData.GetUniqueId(), questCfg.GetProgress())
-			if progressCfg == nil {
+			if progressCfg.IsNil() {
 				ctx.LogError("quest progress config not found", "quest_id", progressKey.QuestID,
 					"progress_unique_id", progressKey.ProgressUniqueID)
 				continue
@@ -565,7 +565,7 @@ func (m *UserQuestManager) updateQuestProgressByType(ctx cd.RpcContext,
 func (m *UserQuestManager) addQuestProgressInner(ctx cd.RpcContext, questCfg *public_protocol_config.Readonly_ExcelQuestList,
 	questProgress *public_protocol_pbdesc.DUserQuestProgressData,
 	pregressType int32, params *private_protocol_pbdesc.QuestTriggerParams,
-	progressCfg *public_protocol_config.Readonly_DQuestConditionProgress,
+	progressCfg public_protocol_config.Readonly_DQuestConditionProgress,
 ) {
 	cfgMgr := config.GetConfigManager().GetCurrentConfigGroup()
 	progressTypeCfg := cfgMgr.GetExcelQuestProgressTypeById(int32(pregressType))
@@ -607,7 +607,7 @@ func (m *UserQuestManager) CheckQuestCommonCondition(ctx cd.RpcContext,
 ) bool {
 	// 获取通用条件配置
 	commonCondition := questCfg.GetCommonCondition()
-	if commonCondition == nil {
+	if commonCondition.IsNil() {
 		return true // 没有通用条件，默认通过
 	}
 
@@ -687,7 +687,7 @@ func (m *UserQuestManager) startPeriodQuestRest(ctx cd.RpcContext, questCfg *pub
 }
 
 func (m *UserQuestManager) questHasNoProgress(questCfg *public_protocol_config.Readonly_ExcelQuestList) bool {
-	return len(questCfg.GetProgress()) == 0
+	return questCfg.GetProgress().Len() == 0
 }
 
 func (m *UserQuestManager) checkQuestInvalid(ctx cd.RpcContext, questCfg *public_protocol_config.Readonly_ExcelQuestList) bool {
@@ -697,7 +697,7 @@ func (m *UserQuestManager) checkQuestInvalid(ctx cd.RpcContext, questCfg *public
 		return true
 	}
 
-	if questCfg.GetAvailablePeriod() != nil && questCfg.GetAvailablePeriod().GetSpecificPeriod() != nil {
+	if !questCfg.GetAvailablePeriod().IsNil() && !questCfg.GetAvailablePeriod().GetSpecificPeriod().IsNil() {
 		if ctx.GetNow().Unix() > questCfg.GetAvailablePeriod().GetSpecificPeriod().GetEnd().GetSeconds() {
 			return true
 		}
@@ -744,7 +744,7 @@ func (m *UserQuestManager) onResourceVersionChanged(ctx cd.RpcContext) {
 		m.existQuestIDs[questCfg.GetId()] = public_protocol_common.EnQuestStatus_EN_QUEST_STATUS_LOCK
 
 		// 时间条件
-		if questCfg.GetAvailablePeriod() != nil && questCfg.GetAvailablePeriod().GetSpecificPeriod() != nil {
+		if !questCfg.GetAvailablePeriod().IsNil() && !questCfg.GetAvailablePeriod().GetSpecificPeriod().IsNil() {
 			start := questCfg.GetAvailablePeriod().GetSpecificPeriod().GetStart().GetSeconds()
 			end := questCfg.GetAvailablePeriod().GetSpecificPeriod().GetEnd().GetSeconds()
 			if now.Unix() < start || now.Unix() > end {
@@ -776,7 +776,7 @@ func (m *UserQuestManager) checkQuestComplete(ctx cd.RpcContext, questCfg *publi
 	questData := m.quests.ProgressingQuests[questCfg.GetId()]
 	for _, progressdata := range questData.Progress {
 		progressCfg := GetProgressCfgByUniqueId(progressdata.UniqueId, questCfg.GetProgress())
-		if progressCfg == nil {
+		if progressCfg.IsNil() {
 			ctx.LogError("quest progress config not found",
 
 				"quest_id", questCfg.GetId(), "progress_unique_id", progressdata.UniqueId)
@@ -792,12 +792,12 @@ func (m *UserQuestManager) checkQuestComplete(ctx cd.RpcContext, questCfg *publi
 func (m *UserQuestManager) checkQuestIsUnlock(ctx cd.RpcContext,
 	questCfg *public_protocol_config.Readonly_ExcelQuestList,
 ) bool {
-	if len(questCfg.GetUnlockConditions()) == 0 {
+	if questCfg.GetUnlockConditions().Len() == 0 {
 		// 无解锁条件，默认解锁
 		return true
 	}
 
-	if len(questCfg.GetUnlockConditions()) == 1 && questCfg.GetUnlockConditions()[0] == nil {
+	if questCfg.GetUnlockConditions().Len() == 1 && questCfg.GetUnlockConditions().At(0).IsNil() {
 		return true
 	}
 	functionUnlockManager := data.UserGetModuleManager[logic_unlock.UserUnlockManager](m.GetOwner())
@@ -805,7 +805,7 @@ func (m *UserQuestManager) checkQuestIsUnlock(ctx cd.RpcContext,
 		ctx.LogError("functionUnlockManager is nil")
 		return false
 	}
-	return functionUnlockManager.CheckFunctionUnlock(ctx, questCfg.GetUnlockConditions())
+	return functionUnlockManager.CheckFunctionUnlock(ctx, questCfg.GetUnlockConditions().All())
 }
 
 // 检查任务是否已经下架或者失效.
@@ -818,7 +818,7 @@ func (m *UserQuestManager) cleanUpQuestIsInvalid(ctx cd.RpcContext, questCfg *pu
 	}
 
 	// 删除过期任务
-	if questCfg.GetAvailablePeriod() != nil && questCfg.GetAvailablePeriod().GetSpecificPeriod() != nil {
+	if !questCfg.GetAvailablePeriod().IsNil() && !questCfg.GetAvailablePeriod().GetSpecificPeriod().IsNil() {
 		if ctx.GetNow().Unix() > questCfg.GetAvailablePeriod().GetSpecificPeriod().GetEnd().GetSeconds() {
 			m.expireQuest(ctx, questCfg.GetId())
 			ctx.LogInfo("quest is expired, delete quest",
@@ -860,7 +860,7 @@ func (m *UserQuestManager) addQuest(ctx cd.RpcContext, questCfg *public_protocol
 
 		// penndingAddProgress := []*public_protocol_pbdesc.DUserQuestProgressData{}
 
-		for _, progressCfg := range questCfg.GetProgress() {
+		for _, progressCfg := range questCfg.GetProgress().All() {
 			// 获得初始化赋值
 			Progress := public_protocol_pbdesc.DUserQuestProgressData{}
 			Progress.Status = public_protocol_common.EnQuestProgressStatusType_EN_QUEST_PROGRESS_STATUS_PROGRESSING
@@ -929,7 +929,7 @@ func (m *UserQuestManager) insertQuestExsitIdx(questCfg *public_protocol_config.
 	m.existQuestIDs[questCfg.GetId()] = status
 }
 
-func (m *UserQuestManager) checkQuestProgressComplete(ctx cd.RpcContext, progressCfg *public_protocol_config.Readonly_DQuestConditionProgress,
+func (m *UserQuestManager) checkQuestProgressComplete(ctx cd.RpcContext, progressCfg public_protocol_config.Readonly_DQuestConditionProgress,
 	progressData *public_protocol_pbdesc.DUserQuestProgressData,
 ) bool {
 	questProgessTypeConfig := config.GetConfigManager().GetCurrentConfigGroup().GetExcelQuestProgressTypeById(int32(progressCfg.GetProgressParamOneofCase()))
@@ -1179,7 +1179,7 @@ func (m *UserQuestManager) ReceivedQuestReward(ctx cd.RpcContext, questID int32,
 	// 检查checkitem
 	questReward := questCfg.GetRewards()
 
-	if questReward == nil || len(questReward.GetItems()) == 0 {
+	if questReward.IsNil() || questReward.GetItems().Len() == 0 {
 		ctx.LogDebug("quest has no reward items, skip reward granting",
 			"quest_id", questID,
 		)
@@ -1353,7 +1353,7 @@ func (m *UserQuestManager) clearQuestDirtyData(_ cd.RpcContext) {
 
 func (m *UserQuestManager) GetQuestExpiredTime(ctx cd.RpcContext, questCfg *public_protocol_config.Readonly_ExcelQuestList) int64 {
 	endPoint := int64(0)
-	if questCfg.GetAvailablePeriod() != nil {
+	if !questCfg.GetAvailablePeriod().IsNil() {
 		switch questCfg.GetAvailablePeriod().GetValueOneofCase() {
 		case public_protocol_config.DQuestAvailablePeriodType_EnValueID_Timedesc:
 			endPoint = ctx.GetNow().Unix() + questCfg.GetAvailablePeriod().GetTimedesc().GetSeconds()
@@ -1508,7 +1508,7 @@ func (m *UserQuestManager) ClientQueryQuestUpdateStatus(ctx cd.RpcContext) {
 // 通用条件
 
 func checkRuleQuestStatus(m logic_condition.UserConditionManager, _ctx cd.RpcContext,
-	rule *public_protocol_common.Readonly_DConditionRule, _ *logic_condition.RuleCheckerRuntime,
+	rule public_protocol_common.Readonly_DConditionRule, _ *logic_condition.RuleCheckerRuntime,
 ) cd.RpcResult {
 	mgr := data.UserGetModuleManager[logic_quest.UserQuestManager](m.GetOwner())
 	if mgr == nil {
@@ -1559,7 +1559,7 @@ func (m *UserQuestManager) GMForceFinishQuest(ctx cd.RpcContext, questID int32) 
 
 	questData.Progress = []*public_protocol_pbdesc.DUserQuestProgressData{}
 
-	for _, progressCfg := range questCfg.GetProgress() {
+	for _, progressCfg := range questCfg.GetProgress().All() {
 		Progress := public_protocol_pbdesc.DUserQuestProgressData{
 			UniqueId: progressCfg.GetUniqueId(),
 			Value:    progressCfg.GetValue(),

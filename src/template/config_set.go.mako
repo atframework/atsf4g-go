@@ -98,7 +98,7 @@ func (configSet *ConfigSet${loader.get_go_pb_name()}) Init(configGroup *ConfigGr
 			if err != nil {
 				return err
 			}
-			configSet.mergeData(excelItemType.ToReadonly())
+			configSet.mergeData(new(excelItemType.AsReadonly()))
 		}
 
 		h := fnv.New64a()

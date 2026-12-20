@@ -49,7 +49,7 @@
   - 全量主仓测试（依赖已生成 `*.pb.go`）：`go tool dev test`（受影响包增量测试：`go tool dev test -affected origin/main`；支持 `GOCACHEPROG` 远程缓存）。
   - 三个基础库独立编译与测试门禁（`GOWORK=off`）：`go tool dev verify-standalone -test`（单仓独立目录内也可执行 `go tool -modfile tools.mod atbuild proto|test|lint|verify-standalone`）。
 - **静态检查（Go Lint + Option 2 `depguard` 门禁）**：
-  - 配置为 `.golangci.yaml`（v2 格式，要求 `golangci-lint` `v2.6.0`，超时 `5m`），启用 `depguard` 禁止主仓 `src/` 越界导入 `atframework/*/detail` 与 `libatbus-go/impl`，并禁止 `src/component` 反向导入业务服务。
+  - 配置为 `.golangci.yaml`（v2 格式，`golangci-lint` 版本以 [mise.toml](mise.toml) 为准，超时 `5m`），启用 `depguard` 禁止主仓 `src/` 越界导入 `atframework/*/detail` 与 `libatbus-go/impl`，并禁止 `src/component` 反向导入业务服务。
   - 执行：`go tool dev lint`（严格传递非零退出码，同时输出报告到 `build/lint_report/`）。
   - 当前工作站缺失工具说明（2026-11-25）：本机未安装 `golangci-lint`、`goimports`、`markdownlint-cli2`、`skills-ref`、`mise`；未运行检查必须如实报告。
 

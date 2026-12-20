@@ -87,7 +87,7 @@ func MailRenderTemplate(
 	}
 
 	templateConfig := template.GetConfig()
-	if templateConfig == nil {
+	if templateConfig.IsNil() {
 		return cd.CreateRpcResultError(nil, public_protocol_pbdesc.EnErrorCode_EN_ERR_INVALID_PARAM)
 	}
 
@@ -120,7 +120,7 @@ func MailRenderTemplate(
 			})
 		}
 	} else {
-		for i, attachment := range templateConfig.GetAttachments() {
+		for i, attachment := range templateConfig.GetAttachments().All() {
 			mail.AttachmentsOffset = append(mail.GetAttachmentsOffset(), &public_protocol_pbdesc.DMailItemOffset{
 				Index: int32(i),
 				Item: &public_protocol_common.DItemOffset{
@@ -204,9 +204,7 @@ func MailIsValidRecord(now int64, record *public_protocol_pbdesc.DMailRecord) in
 	configGroup := config.GetConfigManager().GetCurrentConfigGroup()
 	if configGroup != nil {
 		constIndex := configGroup.GetCustomIndex().GetConstIndex()
-		if constIndex != nil && constIndex.GetMailTimeTolerate() != nil {
-			timeTolerate = constIndex.GetMailTimeTolerate().GetSeconds()
-		}
+		timeTolerate = constIndex.GetMailTimeTolerate().GetSeconds()
 	}
 
 	if now > 0 && now > record.GetExpiredTime()+timeTolerate {
@@ -236,9 +234,7 @@ func MailIsValidContent(now int64, content *public_protocol_pbdesc.DMailContent,
 	configGroup := config.GetConfigManager().GetCurrentConfigGroup()
 	if configGroup != nil {
 		constIndex := configGroup.GetCustomIndex().GetConstIndex()
-		if constIndex != nil && constIndex.GetMailTimeTolerate() != nil {
-			timeTolerate = constIndex.GetMailTimeTolerate().GetSeconds()
-		}
+		timeTolerate = constIndex.GetMailTimeTolerate().GetSeconds()
 	}
 
 	if now > 0 && now > expiredTime+timeTolerate {
@@ -270,9 +266,7 @@ func MailIsExpiredOrRemovedContent(now int64, content *public_protocol_pbdesc.DM
 	configGroup := config.GetConfigManager().GetCurrentConfigGroup()
 	if configGroup != nil {
 		constIndex := configGroup.GetCustomIndex().GetConstIndex()
-		if constIndex != nil && constIndex.GetMailTimeTolerate() != nil {
-			timeTolerate = constIndex.GetMailTimeTolerate().GetSeconds()
-		}
+		timeTolerate = constIndex.GetMailTimeTolerate().GetSeconds()
 	}
 
 	if now > 0 && now > content.GetExpiredTime()+timeTolerate {
@@ -300,9 +294,7 @@ func MailIsRemovedContent(now int64, content *public_protocol_pbdesc.DMailConten
 	configGroup := config.GetConfigManager().GetCurrentConfigGroup()
 	if configGroup != nil {
 		constIndex := configGroup.GetCustomIndex().GetConstIndex()
-		if constIndex != nil && constIndex.GetMailTimeTolerate() != nil {
-			timeTolerate = constIndex.GetMailTimeTolerate().GetSeconds()
-		}
+		timeTolerate = constIndex.GetMailTimeTolerate().GetSeconds()
 	}
 
 	if now > 0 && now > content.GetRemoveTime()+timeTolerate {
@@ -330,9 +322,7 @@ func MailIsHistoryRemovableContent(now int64, content *public_protocol_pbdesc.DM
 	configGroup := config.GetConfigManager().GetCurrentConfigGroup()
 	if configGroup != nil {
 		constIndex := configGroup.GetCustomIndex().GetConstIndex()
-		if constIndex != nil && constIndex.GetMailTimeTolerate() != nil {
-			timeTolerate = constIndex.GetMailTimeTolerate().GetSeconds()
-		}
+		timeTolerate = constIndex.GetMailTimeTolerate().GetSeconds()
 	}
 
 	maxTime := content.GetExpiredTime()

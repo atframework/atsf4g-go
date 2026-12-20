@@ -213,7 +213,7 @@ func (m *UserBasicManager) addLevelUpReward(ctx cd.RpcContext, cfg *public_proto
 		return
 	}
 
-	if len(cfg.GetLevelUpReward()) == 0 {
+	if cfg.GetLevelUpReward().Len() == 0 {
 		return
 	}
 
@@ -469,7 +469,7 @@ func (m *UserBasicManager) Rename(ctx cd.AwaitableContext, newName string, expec
 
 	// 检查长度合法
 	nameConfig := config.GetConfigManager().GetCurrentConfigGroup().GetCustomIndex().GetConstIndex().GetUserNameConfig()
-	if nameConfig != nil && (nameConfig.GetMinLength() > 0 || nameConfig.GetMaxLength() > 0) {
+	if !nameConfig.IsNil() && (nameConfig.GetMinLength() > 0 || nameConfig.GetMaxLength() > 0) {
 		nameLen := int32(utf8.RuneCount([]byte(newName)))
 		if nameConfig.GetMaxLength() > 0 && nameLen > nameConfig.GetMaxLength() {
 			return cd.CreateRpcResultError(nil, public_protocol_pbdesc.EnErrorCode_EN_ERR_NAME_LENGTH_INVALID)
@@ -482,7 +482,7 @@ func (m *UserBasicManager) Rename(ctx cd.AwaitableContext, newName string, expec
 	// 检查消耗
 	costItems := config.GetConfigManager().GetCurrentConfigGroup().GetCustomIndex().GetConstIndex().GetRenameCost()
 	defaultName := m.GetOwner().GetAccountInfo().GetProfile().GetNickName() == ""
-	if len(costItems) != 0 && !defaultName {
+	if costItems.Len() != 0 && !defaultName {
 		result := m.GetOwner().CheckCostItemCfg(ctx, expectCostItems, costItems)
 		if result.IsError() {
 			ctx.LogError("check cost item failed", "error", result.GetResponseCode())
@@ -517,7 +517,7 @@ func (m *UserBasicManager) Rename(ctx cd.AwaitableContext, newName string, expec
 		return result
 	}
 	// 扣除消耗
-	if len(costItems) != 0 && !defaultName {
+	if costItems.Len() != 0 && !defaultName {
 		result = m.GetOwner().CheckCostItemCfg(ctx, expectCostItems, costItems)
 		if result.IsError() {
 			ctx.LogError("check cost item failed", "error", result.GetResponseCode())
@@ -571,7 +571,7 @@ func (m *UserBasicManager) EditProfileCard(ctx cd.AwaitableContext, profileCard 
 
 	// 检查长度合法
 	textConfig := config.GetConfigManager().GetCurrentConfigGroup().GetCustomIndex().GetConstIndex().GetUserProfileCardConfig()
-	if textConfig != nil && (textConfig.GetMinLength() > 0 || textConfig.GetMaxLength() > 0) {
+	if !textConfig.IsNil() && (textConfig.GetMinLength() > 0 || textConfig.GetMaxLength() > 0) {
 		textLen := int32(utf8.RuneCount([]byte(profileCard)))
 		if textConfig.GetMaxLength() > 0 && textLen > textConfig.GetMaxLength() {
 			return cd.CreateRpcResultError(nil, public_protocol_pbdesc.EnErrorCode_EN_ERR_NAME_LENGTH_INVALID)
@@ -625,15 +625,15 @@ func registerQuestProgressHandlers() {
 }
 
 func checkRuleUserLoginChannel(m logic_condition.UserConditionManager, ctx cd.RpcContext,
-	rule *public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
+	rule public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
 ) cd.RpcResult {
 	loginChannel := uint64(m.GetOwner().GetAccountInfo().GetChannelId())
 
-	if len(rule.GetLoginChannel().GetValues()) == 0 {
+	if rule.GetLoginChannel().GetValues().Len() == 0 {
 		return cd.CreateRpcResultOk()
 	}
 
-	for _, v := range rule.GetLoginChannel().GetValues() {
+	for _, v := range rule.GetLoginChannel().GetValues().All() {
 		if loginChannel == v {
 			return cd.CreateRpcResultOk()
 		}
@@ -644,15 +644,15 @@ func checkRuleUserLoginChannel(m logic_condition.UserConditionManager, ctx cd.Rp
 }
 
 func checkRuleUserSystemPlatform(m logic_condition.UserConditionManager, ctx cd.RpcContext,
-	rule *public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
+	rule public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
 ) cd.RpcResult {
 	loginChannel := uint64(m.GetOwner().GetClientInfo().GetSystemId())
 
-	if len(rule.GetSystemPlatform().GetValues()) == 0 {
+	if rule.GetSystemPlatform().GetValues().Len() == 0 {
 		return cd.CreateRpcResultOk()
 	}
 
-	for _, v := range rule.GetSystemPlatform().GetValues() {
+	for _, v := range rule.GetSystemPlatform().GetValues().All() {
 		if loginChannel == v {
 			return cd.CreateRpcResultOk()
 		}
@@ -663,7 +663,7 @@ func checkRuleUserSystemPlatform(m logic_condition.UserConditionManager, ctx cd.
 }
 
 func checkRuleUserLevelDynamic(m logic_condition.UserConditionManager, ctx cd.RpcContext,
-	rule *public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
+	rule public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
 ) cd.RpcResult {
 	if rule.GetUserLevel().GetLeft() <= 1 {
 		return cd.CreateRpcResultOk()
@@ -684,7 +684,7 @@ func checkRuleUserLevelDynamic(m logic_condition.UserConditionManager, ctx cd.Rp
 }
 
 func checkRuleUserLevelStatic(m logic_condition.UserConditionManager, ctx cd.RpcContext,
-	rule *public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
+	rule public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
 ) cd.RpcResult {
 	if rule.GetUserLevel().GetRight() <= 0 {
 		return cd.CreateRpcResultOk()
@@ -705,7 +705,7 @@ func checkRuleUserLevelStatic(m logic_condition.UserConditionManager, ctx cd.Rpc
 }
 
 func questInitPlayerLevel(ctx cd.RpcContext,
-	_progressCfg *public_protocol_config.Readonly_DQuestConditionProgress,
+	_progressCfg public_protocol_config.Readonly_DQuestConditionProgress,
 	questData *public_protocol_pbdesc.DUserQuestProgressData,
 	user *data.User,
 ) cd.RpcResult {
@@ -723,7 +723,7 @@ func questInitPlayerLevel(ctx cd.RpcContext,
 
 func questUpdatePlayerLevel(ctx cd.RpcContext,
 	params *private_protocol_pbdesc.QuestTriggerParams,
-	_progressCfg *public_protocol_config.Readonly_DQuestConditionProgress,
+	_progressCfg public_protocol_config.Readonly_DQuestConditionProgress,
 	questData *public_protocol_pbdesc.DUserQuestProgressData,
 ) cd.RpcResult {
 	if questData == nil {
@@ -737,7 +737,7 @@ func questUpdatePlayerLevel(ctx cd.RpcContext,
 }
 
 func questInitItemHas(ctx cd.RpcContext,
-	progressCfg *public_protocol_config.Readonly_DQuestConditionProgress,
+	progressCfg public_protocol_config.Readonly_DQuestConditionProgress,
 	questData *public_protocol_pbdesc.DUserQuestProgressData,
 	user *data.User,
 ) cd.RpcResult {
@@ -754,7 +754,7 @@ func questInitItemHas(ctx cd.RpcContext,
 
 func questUpdateItemHas(ctx cd.RpcContext,
 	params *private_protocol_pbdesc.QuestTriggerParams,
-	_progressCfg *public_protocol_config.Readonly_DQuestConditionProgress,
+	_progressCfg public_protocol_config.Readonly_DQuestConditionProgress,
 	questData *public_protocol_pbdesc.DUserQuestProgressData,
 ) cd.RpcResult {
 	if questData == nil {

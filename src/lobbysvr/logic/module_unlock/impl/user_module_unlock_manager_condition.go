@@ -16,7 +16,7 @@ func registerCondition() {
 }
 
 func ChecekModuleUnlockCondition(m logic_condition.UserConditionManager, ctx cd.RpcContext,
-	rule *public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
+	rule public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
 ) cd.RpcResult {
 	if rule.GetModuleUnlock() <= 0 {
 		return cd.CreateRpcResultOk()

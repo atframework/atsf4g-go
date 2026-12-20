@@ -3,11 +3,11 @@ package lobbysvr_logic_mall_impl
 import (
 	"fmt"
 
+	cd "github.com/atframework/atsf4g-go/src/component/dispatcher"
 	private_protocol_pbdesc "github.com/atframework/atsf4g-go/src/component/protocol/private/pbdesc/protocol/pbdesc"
 	public_protocol_common "github.com/atframework/atsf4g-go/src/component/protocol/public/common/protocol/common"
 	public_protocol_config "github.com/atframework/atsf4g-go/src/component/protocol/public/config/protocol/config"
 	public_protocol_pbdesc "github.com/atframework/atsf4g-go/src/component/protocol/public/pbdesc/protocol/pbdesc"
-	cd "github.com/atframework/atsf4g-go/src/component/dispatcher"
 	data "github.com/atframework/atsf4g-go/src/lobbysvr/data"
 	logic_mall "github.com/atframework/atsf4g-go/src/lobbysvr/logic/mall"
 	logic_quest "github.com/atframework/atsf4g-go/src/lobbysvr/logic/quest"
@@ -32,7 +32,7 @@ func registerQuestProgressHandlers() {
 
 // 购买过指定商品
 func questInitPurchaseSpecifiedProductAccumulative(ctx cd.RpcContext,
-	progressCfg *public_protocol_config.Readonly_DQuestConditionProgress,
+	progressCfg public_protocol_config.Readonly_DQuestConditionProgress,
 	questData *public_protocol_pbdesc.DUserQuestProgressData,
 	user *data.User,
 ) cd.RpcResult {
@@ -54,7 +54,7 @@ func questInitPurchaseSpecifiedProductAccumulative(ctx cd.RpcContext,
 
 func questUpdatePurchaseSpecifiedProductAccumulative(ctx cd.RpcContext,
 	params *private_protocol_pbdesc.QuestTriggerParams,
-	progressCfg *public_protocol_config.Readonly_DQuestConditionProgress,
+	progressCfg public_protocol_config.Readonly_DQuestConditionProgress,
 	questData *public_protocol_pbdesc.DUserQuestProgressData,
 ) cd.RpcResult {
 	if questData == nil {
@@ -74,7 +74,7 @@ func questprogressKeyIndexPurchaseSpecifiedProductAccumulative(_ cd.RpcContext, 
 
 // 购买过指定商城
 func questInitPurchaseSpecifiedMallAccumulative(ctx cd.RpcContext,
-	progressCfg *public_protocol_config.Readonly_DQuestConditionProgress,
+	progressCfg public_protocol_config.Readonly_DQuestConditionProgress,
 	questData *public_protocol_pbdesc.DUserQuestProgressData,
 	user *data.User,
 ) cd.RpcResult {
@@ -92,7 +92,7 @@ func questInitPurchaseSpecifiedMallAccumulative(ctx cd.RpcContext,
 
 func questUpdatePurchaseSpecifiedMallAccumulative(ctx cd.RpcContext,
 	params *private_protocol_pbdesc.QuestTriggerParams,
-	progressCfg *public_protocol_config.Readonly_DQuestConditionProgress,
+	progressCfg public_protocol_config.Readonly_DQuestConditionProgress,
 	questData *public_protocol_pbdesc.DUserQuestProgressData,
 ) cd.RpcResult {
 	if questData == nil {

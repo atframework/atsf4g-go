@@ -22,12 +22,13 @@ func initExcelConstConfigIndex(group *generate_config.ConfigGroup, logger *log.L
 		return fmt.Errorf("excel const config is not unique")
 	}
 
-	if group.GetCustomIndex().GetConstIndex() == nil {
+	index := group.GetCustomIndex()
+	if index == nil {
 		return fmt.Errorf("excel const config index is nil")
 	}
 
 	for _, v := range *group.GetExcelConstConfigAllOfFakeKey() {
-		*group.GetCustomIndex().GetConstIndex() = *v
+		index.ConstIndex.ExcelConstConfig = *v
 		break
 	}
 

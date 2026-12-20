@@ -52,14 +52,16 @@ type TaskActionPlayerRemotePatchJobs struct {
 
 // CreateTaskActionPlayerRemotePatchJobs 创建远程补丁任务
 func CreateTaskActionPlayerRemotePatchJobs(
-	base cd.TaskActionNoMessageBase,
+	dispatcher cd.DispatcherImpl,
+	actor *cd.ActorExecutor,
+	taskTimeout time.Duration,
 	user *data.User,
 	manager UserAsyncJobsManagerForTask,
 	asyncJobTypes map[int32]struct{},
 	timeoutDuration time.Duration,
 ) *TaskActionPlayerRemotePatchJobs {
 	t := &TaskActionPlayerRemotePatchJobs{
-		TaskActionNoMessageBase: base,
+		TaskActionNoMessageBase: cd.CreateNoMessageTaskActionBase(dispatcher, actor, taskTimeout),
 		user:                    user,
 		manager:                 manager,
 		asyncJobTypes:           asyncJobTypes,

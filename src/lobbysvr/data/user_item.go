@@ -1,6 +1,7 @@
 package lobbysvr_data
 
 import (
+	"iter"
 	"slices"
 
 	config "github.com/atframework/atsf4g-go/src/component/config"
@@ -172,7 +173,7 @@ func (u *User) UseItem(ctx cd.RpcContext, itemBasic *public_protocol_common.DIte
 }
 
 func (u *User) checkUseItem(ctx cd.RpcContext, itemBasic *public_protocol_common.DItemBasic,
-	useAction *public_protocol_common.Readonly_DItemUseAction, useParam *public_protocol_common.DItemUseParam) Result {
+	useAction public_protocol_common.Readonly_DItemUseAction, useParam *public_protocol_common.DItemUseParam) Result {
 	handlers, exists := useItemHandlerRegistry[useAction.GetActionTypeOneofCase()]
 	if !exists || handlers == nil {
 		return cd.CreateRpcResultError(nil, public_protocol_pbdesc.EnErrorCode_EN_ERR_ITEM_CANNOT_USE)
@@ -184,7 +185,7 @@ func (u *User) checkUseItem(ctx cd.RpcContext, itemBasic *public_protocol_common
 }
 
 func (u *User) useItemInner(ctx cd.RpcContext, itemBasic *public_protocol_common.DItemBasic,
-	useAction *public_protocol_common.Readonly_DItemUseAction, useParam *public_protocol_common.DItemUseParam, reason *ItemFlowReason) ([]*public_protocol_common.DItemInstance, Result) {
+	useAction public_protocol_common.Readonly_DItemUseAction, useParam *public_protocol_common.DItemUseParam, reason *ItemFlowReason) ([]*public_protocol_common.DItemInstance, Result) {
 	handlers, exists := useItemHandlerRegistry[useAction.GetActionTypeOneofCase()]
 	if !exists || handlers == nil {
 		return nil, cd.CreateRpcResultError(nil, public_protocol_pbdesc.EnErrorCode_EN_ERR_ITEM_CANNOT_USE)
@@ -195,7 +196,7 @@ func (u *User) useItemInner(ctx cd.RpcContext, itemBasic *public_protocol_common
 	return nil, cd.CreateRpcResultOk()
 }
 
-func (u *User) GenerateItemInstanceFromCfgOffset(ctx cd.RpcContext, itemOffset *public_protocol_common.Readonly_DItemOffset) (*public_protocol_common.DItemInstance, Result) {
+func (u *User) GenerateItemInstanceFromCfgOffset(ctx cd.RpcContext, itemOffset public_protocol_common.Readonly_DItemOffset) (*public_protocol_common.DItemInstance, Result) {
 	typeId := itemOffset.GetTypeId()
 	mgr := u.GetItemManager(typeId)
 	if mgr == nil {
@@ -215,9 +216,15 @@ func (u *User) GenerateItemInstanceFromOffset(ctx cd.RpcContext, itemOffset *pub
 	return mgr.GenerateItemInstanceFromOffset(ctx, itemOffset)
 }
 
-func (u *User) GenerateMultipleItemInstancesFromCfgOffset(ctx cd.RpcContext, itemOffset []*public_protocol_common.Readonly_DItemOffset, ignoreError bool) ([]*public_protocol_common.DItemInstance, Result) {
-	ret := make([]*public_protocol_common.DItemInstance, 0, len(itemOffset))
-	for _, offset := range itemOffset {
+// ItemOffsetView 提供配置表与公共协议中物品列表的只读访问。
+type ItemOffsetView interface {
+	Len() int
+	All() iter.Seq2[int, public_protocol_common.Readonly_DItemOffset]
+}
+
+func (u *User) GenerateMultipleItemInstancesFromCfgOffset(ctx cd.RpcContext, itemOffset ItemOffsetView, ignoreError bool) ([]*public_protocol_common.DItemInstance, Result) {
+	ret := make([]*public_protocol_common.DItemInstance, 0, itemOffset.Len())
+	for _, offset := range itemOffset.All() {
 		itemInst, result := u.GenerateItemInstanceFromCfgOffset(ctx, offset)
 		if result.IsError() {
 			if ignoreError {
@@ -236,9 +243,9 @@ func (u *User) GenerateMultipleItemInstancesFromCfgOffset(ctx cd.RpcContext, ite
 	return ret, cd.CreateRpcResultOk()
 }
 
-func (u *User) GenerateMultipleItemInstancesFromCfgOffsetRatio(ctx cd.RpcContext, itemOffset []*public_protocol_common.Readonly_DItemOffset, ignoreError bool, ratio int64) ([]*public_protocol_common.DItemInstance, Result) {
-	ret := make([]*public_protocol_common.DItemInstance, 0, len(itemOffset))
-	for _, offset := range itemOffset {
+func (u *User) GenerateMultipleItemInstancesFromCfgOffsetRatio(ctx cd.RpcContext, itemOffset ItemOffsetView, ignoreError bool, ratio int64) ([]*public_protocol_common.DItemInstance, Result) {
+	ret := make([]*public_protocol_common.DItemInstance, 0, itemOffset.Len())
+	for _, offset := range itemOffset.All() {
 		if ratio == 1 {
 			itemInst, result := u.GenerateItemInstanceFromCfgOffset(ctx, offset)
 			if result.IsError() {
@@ -490,16 +497,16 @@ func (u *User) CheckTypeIdValid(typeId int32) bool {
 // 检查期望消耗是否满足配置要求.
 func (u *User) CheckCostItemCfg(ctx cd.RpcContext,
 	realCost []*public_protocol_common.DItemBasic,
-	expectCost []*public_protocol_common.Readonly_DItemOffset,
+	expectCost ItemOffsetView,
 ) Result {
 	return u.CheckCostRatioItemCfg(ctx, realCost, expectCost, 1)
 }
 
 func (u *User) CheckCostRatioItemCfg(ctx cd.RpcContext,
 	realCost []*public_protocol_common.DItemBasic,
-	expectCost []*public_protocol_common.Readonly_DItemOffset,
+	expectCost ItemOffsetView,
 	ratio int64) Result {
-	if len(expectCost) == 0 {
+	if expectCost.Len() == 0 {
 		return cd.CreateRpcResultOk()
 	}
 
@@ -517,7 +524,7 @@ func (u *User) CheckCostRatioItemCfg(ctx cd.RpcContext,
 		countByTypeId[typeId] += cost.GetCount()
 	}
 
-	for _, expect := range expectCost {
+	for _, expect := range expectCost.All() {
 		typeId := expect.GetTypeId()
 		expectCount := expect.GetCount() * ratio
 		actualCount, exists := countByTypeId[typeId]
@@ -560,7 +567,7 @@ func (u *User) CheckCostItem(ctx cd.RpcContext,
 }
 
 // 检查期望消耗是否满足配置要求.
-func (u *User) MergeCostItem(expectCost ...[]*public_protocol_common.Readonly_DItemOffset) []*public_protocol_common.Readonly_DItemOffset {
+func (u *User) MergeCostItem(expectCost ...[]public_protocol_common.Readonly_DItemOffset) []public_protocol_common.Readonly_DItemOffset {
 	if len(expectCost) == 0 {
 		return nil
 	}
@@ -581,20 +588,20 @@ func (u *User) MergeCostItem(expectCost ...[]*public_protocol_common.Readonly_DI
 		}
 	}
 
-	ret := make([]*public_protocol_common.Readonly_DItemOffset, 0, len(countByTypeId))
+	ret := make([]public_protocol_common.Readonly_DItemOffset, 0, len(countByTypeId))
 	for typeId, count := range countByTypeId {
 		o := &public_protocol_common.DItemOffset{
 			TypeId: typeId,
 			Count:  count,
 		}
-		ret = append(ret, o.ToReadonly())
+		ret = append(ret, o.AsReadonly())
 	}
 
 	return ret
 }
 
-type CheckUseItemHandle = func(ctx cd.RpcContext, user *User, useAction *public_protocol_common.Readonly_DItemUseAction, itemBasic *public_protocol_common.DItemBasic, useParam *public_protocol_common.DItemUseParam) Result
-type UseItemHandle = func(ctx cd.RpcContext, user *User, useAction *public_protocol_common.Readonly_DItemUseAction, itemBasic *public_protocol_common.DItemBasic, useParam *public_protocol_common.DItemUseParam, reason *ItemFlowReason) ([]*public_protocol_common.DItemInstance, Result)
+type CheckUseItemHandle = func(ctx cd.RpcContext, user *User, useAction public_protocol_common.Readonly_DItemUseAction, itemBasic *public_protocol_common.DItemBasic, useParam *public_protocol_common.DItemUseParam) Result
+type UseItemHandle = func(ctx cd.RpcContext, user *User, useAction public_protocol_common.Readonly_DItemUseAction, itemBasic *public_protocol_common.DItemBasic, useParam *public_protocol_common.DItemUseParam, reason *ItemFlowReason) ([]*public_protocol_common.DItemInstance, Result)
 
 type UseItemHandlers struct {
 	CheckUseItemHandler CheckUseItemHandle
@@ -626,7 +633,7 @@ func RegisterUseItemHandler(useAction public_protocol_common.DItemUseAction_EnAc
 func init() {
 	RegisterUseItemHandler(
 		public_protocol_common.DItemUseAction_EnActionTypeID_RandomPool,
-		func(ctx cd.RpcContext, user *User, useAction *public_protocol_common.Readonly_DItemUseAction,
+		func(ctx cd.RpcContext, user *User, useAction public_protocol_common.Readonly_DItemUseAction,
 			itemBasic *public_protocol_common.DItemBasic, useParam *public_protocol_common.DItemUseParam) Result {
 			ret, _ := config.RandomWithPool(useAction.GetRandomPool(), itemBasic.GetCount(), useParam.GetRandomPoolIndex())
 			if ret != 0 {
@@ -634,7 +641,7 @@ func init() {
 			}
 			return cd.CreateRpcResultOk()
 		},
-		func(ctx cd.RpcContext, user *User, useAction *public_protocol_common.Readonly_DItemUseAction, itemBasic *public_protocol_common.DItemBasic,
+		func(ctx cd.RpcContext, user *User, useAction public_protocol_common.Readonly_DItemUseAction, itemBasic *public_protocol_common.DItemBasic,
 			useParam *public_protocol_common.DItemUseParam, reason *ItemFlowReason) ([]*public_protocol_common.DItemInstance, Result) {
 			poolId := useAction.GetRandomPool()
 			poolCfg := config.GetConfigManager().GetCurrentConfigGroup().GetExcelRandomPoolByPoolId(poolId)

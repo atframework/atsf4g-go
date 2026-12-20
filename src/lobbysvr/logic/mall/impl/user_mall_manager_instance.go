@@ -307,7 +307,7 @@ func (m *UserMallManager) MallPurchaseSingle(ctx cd.RpcContext, req *service_pro
 
 	// 检查消耗
 	var subGuard []*data.ItemSubGuard
-	if len(productRow.GetPurchaseCost()) != 0 {
+	if productRow.GetPurchaseCost().Len() != 0 {
 		result := m.GetOwner().CheckCostRatioItemCfg(ctx, req.GetExpectCostItems(), productRow.GetPurchaseCost(), int64(req.GetPurchaseCount()))
 		if result.IsError() {
 			ctx.LogError("check cost item failed", "error", result.GetResponseCode())
@@ -526,7 +526,7 @@ func registerCondition() {
 		nil, checkRuleMallPurchaseCustomCounter)
 }
 
-func checkConditionCountLimit(rule *public_protocol_common.Readonly_DConditionRuleMallProductPurchaseCount,
+func checkConditionCountLimit(rule public_protocol_common.Readonly_DConditionRuleMallProductPurchaseCount,
 	currentCount int64, purchaseCount int64,
 ) bool {
 	if currentCount < rule.GetMinValue() {
@@ -548,7 +548,7 @@ func checkConditionCountLimit(rule *public_protocol_common.Readonly_DConditionRu
 	return true
 }
 
-func checkConditionCountMallLimit(rule *public_protocol_common.Readonly_DConditionRuleMallPurchaseCount,
+func checkConditionCountMallLimit(rule public_protocol_common.Readonly_DConditionRuleMallPurchaseCount,
 	count int64,
 ) bool {
 	if count < rule.GetMinValue() {
@@ -567,9 +567,9 @@ func checkConditionCountMallLimit(rule *public_protocol_common.Readonly_DConditi
 }
 
 func checkRuleMallProductPurchaseSumCounter(m logic_condition.UserConditionManager, ctx cd.RpcContext,
-	rule *public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
+	rule public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
 ) cd.RpcResult {
-	if rule == nil {
+	if rule.IsNil() {
 		return cd.CreateRpcResultOk()
 	}
 
@@ -590,9 +590,9 @@ func checkRuleMallProductPurchaseSumCounter(m logic_condition.UserConditionManag
 }
 
 func checkRuleMallProductPurchaseDailyCounter(m logic_condition.UserConditionManager, ctx cd.RpcContext,
-	rule *public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
+	rule public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
 ) cd.RpcResult {
-	if rule == nil {
+	if rule.IsNil() {
 		return cd.CreateRpcResultOk()
 	}
 
@@ -617,9 +617,9 @@ func checkRuleMallProductPurchaseDailyCounter(m logic_condition.UserConditionMan
 }
 
 func checkRuleMallProductPurchaseWeeklyCounter(m logic_condition.UserConditionManager, ctx cd.RpcContext,
-	rule *public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
+	rule public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
 ) cd.RpcResult {
-	if rule == nil {
+	if rule.IsNil() {
 		return cd.CreateRpcResultOk()
 	}
 
@@ -644,9 +644,9 @@ func checkRuleMallProductPurchaseWeeklyCounter(m logic_condition.UserConditionMa
 }
 
 // func checkRuleMallProductPurchaseMonthlyCounter(m logic_condition.UserConditionManager, ctx cd.RpcContext,
-// 	rule *public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
+// 	rule public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
 // ) cd.RpcResult {
-// 	if rule == nil {
+// 	if rule.IsNil() {
 // 		return cd.CreateRpcResultOk()
 // 	}
 
@@ -671,9 +671,9 @@ func checkRuleMallProductPurchaseWeeklyCounter(m logic_condition.UserConditionMa
 // }
 
 func checkRuleMallProductPurchaseCustomCounter(m logic_condition.UserConditionManager, ctx cd.RpcContext,
-	rule *public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
+	rule public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
 ) cd.RpcResult {
-	if rule == nil {
+	if rule.IsNil() {
 		return cd.CreateRpcResultOk()
 	}
 
@@ -698,9 +698,9 @@ func checkRuleMallProductPurchaseCustomCounter(m logic_condition.UserConditionMa
 }
 
 func checkRuleMallPurchaseCustomCounter(m logic_condition.UserConditionManager, ctx cd.RpcContext,
-	rule *public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
+	rule public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
 ) cd.RpcResult {
-	if rule == nil {
+	if rule.IsNil() {
 		return cd.CreateRpcResultOk()
 	}
 

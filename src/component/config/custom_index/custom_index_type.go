@@ -26,7 +26,7 @@ type ExcelConfigRandomPool struct {
 	PoolId           int32
 	Times            int32
 	RandomType       public_protocol_config.EnRandomPoolType
-	Elements         []*public_protocol_config.Readonly_DRandomPoolElement
+	Elements         []public_protocol_config.Readonly_DRandomPoolElement
 	ObtainedElements map[int32]struct{}
 }
 
@@ -57,14 +57,14 @@ type FunctionUnlockID struct {
 
 type FunctionUnlockUnit struct {
 	ID               int32
-	UnlockConditions []*public_protocol_common.Readonly_DFunctionUnlockCondition
+	UnlockConditions []public_protocol_common.Readonly_DFunctionUnlockCondition
 }
 
-func (i *ExcelConfigCustomIndex) GetConstIndex() *public_protocol_config.Readonly_ExcelConstConfig {
+func (i *ExcelConfigCustomIndex) GetConstIndex() public_protocol_config.Readonly_ExcelConstConfig {
 	if i == nil {
-		return nil
+		return public_protocol_config.Readonly_ExcelConstConfig{}
 	}
-	return &i.ConstIndex.ExcelConstConfig
+	return i.ConstIndex.ExcelConstConfig
 }
 
 func (i *ExcelConfigCustomIndex) GetUserExpLevelConfigIndex() *ExcelConfigUserLevelExpIndex {

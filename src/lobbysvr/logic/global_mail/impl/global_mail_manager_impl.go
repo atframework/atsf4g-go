@@ -132,10 +132,7 @@ func (m *GlobalMailManager) TryToStartAsyncJobs() {
 	globalMailSyncTask, startData := cd.CreateNoMessageTaskAction(
 		d, ctx, nil,
 		func(rd cd.DispatcherImpl, actor *cd.ActorExecutor, timeout time.Duration) *global_mail_action.TaskActionGlobalMailSyncObjects {
-			return global_mail_action.CreateTaskActionGlobalMailSyncObjects(
-				cd.CreateNoMessageTaskActionBase(rd, actor, timeout),
-				m,
-			)
+			return global_mail_action.CreateTaskActionGlobalMailSyncObjects(rd, actor, timeout, m)
 		},
 	)
 

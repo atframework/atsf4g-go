@@ -116,11 +116,15 @@ func (d *WebSocketMessageDispatcher) setupUpgrader() {
 	d.upgraderLock.Lock()
 	defer d.upgraderLock.Unlock()
 
+	protocols := make([]string, d.wsConfig.GetSubProtocols().Len())
+	for i, protocol := range d.wsConfig.GetSubProtocols().All() {
+		protocols[i] = protocol
+	}
 	d.upgrader = &websocket.Upgrader{
 		HandshakeTimeout: d.wsConfig.GetHandshakeTimeout().AsDuration(),
 		ReadBufferSize:   int(d.wsConfig.GetReadBufferSize()),
 		WriteBufferSize:  int(d.wsConfig.GetWriteBufferSize()),
-		Subprotocols:     d.wsConfig.GetSubProtocols(),
+		Subprotocols:     protocols,
 		CheckOrigin: func(r *http.Request) bool {
 			// Configure origin checking for production
 			return true
@@ -547,8 +551,8 @@ func (d *WebSocketMessageDispatcher) Reload() error {
 		return err
 	}
 
-	d.serverConfig = serverConfig.ToReadonly()
-	d.wsConfig = wsConfig.ToReadonly()
+	d.serverConfig = new(serverConfig.AsReadonly())
+	d.wsConfig = new(wsConfig.AsReadonly())
 
 	if d.IsActived() {
 		return d.setupListen()

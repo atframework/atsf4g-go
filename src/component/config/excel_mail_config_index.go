@@ -81,14 +81,14 @@ func setupMailConfig(group *generate_config.ConfigGroup) error {
 		mailUserMajorTypes[enumValue] = struct{}{}
 	}
 
-	if mailConfig != nil {
+	if !mailConfig.IsNil() {
 		// 自定义用户邮件类型配置
-		for _, customType := range mailConfig.GetUserMailMajorTypes() {
+		for _, customType := range mailConfig.GetUserMailMajorTypes().All() {
 			insertMailMajorType(mailUserMajorTypes, customType)
 		}
 
 		// 自定义全局邮件类型配置
-		for _, customType := range mailConfig.GetGlobalMailMajorTypes() {
+		for _, customType := range mailConfig.GetGlobalMailMajorTypes().All() {
 			insertMailMajorType(mailGlobalMajorTypes, customType)
 		}
 	}

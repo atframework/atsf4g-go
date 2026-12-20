@@ -40,7 +40,7 @@ metadata:
 
 ### 3. 执行 Go Lint、Proto 格式与 Git Hooks 检查
 
-- **配置权威源**：根 `.golangci.yaml`（`version: "2"`，要求 `golangci-lint` `v2.6.0`，超时 `5m`；已启用 `depguard` 强制 Option 2 跨仓 `detail/`、`libatbus-go/impl` 隔离以及 `src/component` 禁反向依赖业务服，同时启用 `errcheck`、`errorlint`、`wrapcheck`、`nilerr`、`nilnil`、`staticcheck`、`govet`/`shadow`、`revive`、`mnd`、`prealloc`、`goconst`、`gosec`、`cyclop<=15`、`funlen<=80/50`、`gocognit<=20`、`godot`、`misspell`、`lll<=150`、`durationcheck`、`exhaustive` 等）。
+- **配置权威源**：根 `.golangci.yaml`（`version: "2"`，`golangci-lint` 版本以 [mise.toml](../../../mise.toml) 为准，超时 `5m`；已启用 `depguard` 强制 Option 2 跨仓 `detail/`、`libatbus-go/impl` 隔离以及 `src/component` 禁反向依赖业务服，同时启用 `errcheck`、`errorlint`、`wrapcheck`、`nilerr`、`nilnil`、`staticcheck`、`govet`/`shadow`、`revive`、`mnd`、`prealloc`、`goconst`、`gosec`、`cyclop<=15`、`funlen<=80/50`、`gocognit<=20`、`godot`、`misspell`、`lll<=150`、`durationcheck`、`exhaustive` 等）。
 - **统一门禁命令**：根目录执行 `go tool dev lint`（支持 `-affected origin/main`），严格传递非零退出码并将完整报告写入 `build/lint_report/golangci-lint-report.txt`（已替代旧 `tools/lint-runner`）。
 - **可选预提交钩子**：`script/hooks/` 提供 `goimports` + `golangci-lint` pre-commit hook（需本地执行 `script/hooks/install.{bat,sh}` 配置 `core.hooksPath = script/hooks`；当前本机未启用，日志写入 `script/hooks/pre-commit.log`）。
 - **`.proto` 格式**：遵循 `.clang-format`（`Language: Proto`、`Google`、`ColumnLimit: 120`）。
@@ -52,7 +52,7 @@ metadata:
 
 ## 异常与恢复
 
-- **缺少 `golangci-lint` / `goimports` / `markdownlint-cli2`**：在报告中明确标为“工具未安装，检查未执行”，不通过伪造通过状态或擅自批量安装绕过限制；必要且已获授权时再按 `README.md` / `.taskfiles/Taskfile.ci.yml` 固定版本安装。
+- **缺少 `golangci-lint` / `goimports` / `markdownlint-cli2`**：在报告中明确标为“工具未安装，检查未执行”，不通过伪造通过状态或擅自批量安装绕过限制；获授权后，按根目录 `mise.toml` 安装 `golangci-lint`，其他工具按各自的安装说明准备。
 - **区分既有失败与本次引入失败**：记录基线中已存在的失败，不删除断言、不无故 `t.Skip`、不靠盲目拉长超时掩盖死锁或竞态。
 - **停止条件**：覆盖本次变更风险的必要检查全部通过后即停止，不无依据反复重跑已通过测试。
 

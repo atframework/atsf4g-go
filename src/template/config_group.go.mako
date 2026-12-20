@@ -24,7 +24,7 @@ type ConfigCallback interface {
 
 type ConfigGroup struct {
 	ExcelResourceDir string
-	sectionConfig 	 *private_protocol_config.Readonly_LogicSectionCfg
+	sectionConfig 	 private_protocol_config.Readonly_LogicSectionCfg
 	serverConfig     interface{}
 	resourceVersion  string
 
@@ -52,9 +52,9 @@ func (configGroup *ConfigGroup) GetCustomIndexLastBuildTime() *custom_index_type
 }
 
 
-func (configGroup *ConfigGroup) GetSectionConfig() *private_protocol_config.Readonly_LogicSectionCfg {
+func (configGroup *ConfigGroup) GetSectionConfig() private_protocol_config.Readonly_LogicSectionCfg {
 	if configGroup == nil {
-		return nil
+		return private_protocol_config.Readonly_LogicSectionCfg{}
 	}
 	return configGroup.sectionConfig
 }
@@ -93,7 +93,7 @@ func (configGroup *ConfigGroup) Init(originConfigData interface{}, callback Conf
 			callback.GetLogger().LogError("Load config failed", "error", err)
 			return
 		}
-		configGroup.sectionConfig = sectionConfig.ToReadonly()
+		configGroup.sectionConfig = sectionConfig.AsReadonly()
 
 		if serverConfigureLoadFunc != nil {
 			callback.GetLogger().LogInfo("Load server config from file", "file", originConfigData)
@@ -112,7 +112,7 @@ func (configGroup *ConfigGroup) Init(originConfigData interface{}, callback Conf
 			callback.GetLogger().LogError("Load config failed", "error", err)
 			return
 		}
-		configGroup.sectionConfig = sectionConfig.ToReadonly()
+		configGroup.sectionConfig = sectionConfig.AsReadonly()
 	}
 
 	if !configGroup.sectionConfig.GetExcel().GetEnable() {

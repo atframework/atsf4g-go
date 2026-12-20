@@ -13,7 +13,7 @@ import (
 // UnlockRow 统一抽象可参与解锁索引的配置行
 type UnlockRow interface {
 	GetUniqueId() int32
-	GetUnlockCondition() []*public_protocol_common.Readonly_DFunctionUnlockCondition
+	GetUnlockCondition() []public_protocol_common.Readonly_DFunctionUnlockCondition
 }
 
 // UnlockRowSource 提供某一类解锁行的获取方式与功能ID
@@ -28,8 +28,13 @@ type moduleUnlockRow struct {
 }
 
 func (m moduleUnlockRow) GetUniqueId() int32 { return m.Readonly_ExcelModuleUnlockType.GetModuleId() }
-func (m moduleUnlockRow) GetUnlockCondition() []*public_protocol_common.Readonly_DFunctionUnlockCondition {
-	return m.Readonly_ExcelModuleUnlockType.GetUnlockCondition()
+func (m moduleUnlockRow) GetUnlockCondition() []public_protocol_common.Readonly_DFunctionUnlockCondition {
+	conditions := m.Readonly_ExcelModuleUnlockType.GetUnlockCondition()
+	ret := make([]public_protocol_common.Readonly_DFunctionUnlockCondition, conditions.Len())
+	for i, cond := range conditions.All() {
+		ret[i] = cond
+	}
+	return ret
 }
 
 // qauestListkRow
@@ -38,32 +43,19 @@ type qauestListkRow struct {
 }
 
 func (m qauestListkRow) GetUniqueId() int32 { return m.Readonly_ExcelQuestList.GetId() }
-func (m qauestListkRow) GetUnlockCondition() []*public_protocol_common.Readonly_DFunctionUnlockCondition {
-	ret := m.Readonly_ExcelQuestList.GetUnlockConditions()
-
-	// 如果有可用期限设置为具体时间段，需要将其转换为解锁条件
-	if m.Readonly_ExcelQuestList.GetAvailablePeriod().GetValueOneofCase() == public_protocol_config.DQuestAvailablePeriodType_EnValueID_SpecificPeriod {
-		specificPeriod := m.Readonly_ExcelQuestList.GetAvailablePeriod().GetSpecificPeriod()
-		if specificPeriod != nil && specificPeriod.GetStart() != nil {
-			// 构造可变版本，添加时间解锁条件
-			condition := &public_protocol_common.DFunctionUnlockCondition{}
-			condition.MutableUnlockTimepoint().MutableStartTimepoint().Seconds = specificPeriod.GetStart().Seconds
-
-			// 转换为只读版本
-			readonlyCondition := condition.ToReadonly()
-			ret = append(ret, readonlyCondition)
-			return ret
-		}
-		for _, cond := range m.Readonly_ExcelQuestList.GetUnlockConditions() {
-			if cond == nil {
-				continue
-			}
-			ret = append(ret, cond)
-		}
-		return ret
+func (m qauestListkRow) GetUnlockCondition() []public_protocol_common.Readonly_DFunctionUnlockCondition {
+	conditions := m.Readonly_ExcelQuestList.GetUnlockConditions()
+	ret := make([]public_protocol_common.Readonly_DFunctionUnlockCondition, 0, conditions.Len()+1)
+	for _, cond := range conditions.All() {
+		ret = append(ret, cond)
 	}
-
-	return m.Readonly_ExcelQuestList.GetUnlockConditions()
+	// 任务开放时间作为额外条件参与解锁索引。
+	if start := m.GetAvailablePeriod().GetSpecificPeriod().GetStart(); start != nil {
+		condition := &public_protocol_common.DFunctionUnlockCondition{}
+		condition.MutableUnlockTimepoint().MutableStartTimepoint().Seconds = start.Seconds
+		ret = append(ret, condition.AsReadonly())
+	}
+	return ret
 }
 
 func GetUnlockRowSources() []UnlockRowSource {
@@ -79,7 +71,7 @@ func GetUnlockRowSources() []UnlockRowSource {
 				return ret
 			}
 			for _, row := range *rows {
-				if row == nil || len(row.GetUnlockCondition()) == 0 {
+				if row == nil || row.GetUnlockCondition().Len() == 0 {
 					continue
 				}
 				ret = append(ret, moduleUnlockRow{row})
@@ -98,7 +90,7 @@ func GetUnlockRowSources() []UnlockRowSource {
 				return ret
 			}
 			for _, row := range *rows {
-				if row == nil || (len(row.GetUnlockConditions()) == 0 &&
+				if row == nil || (row.GetUnlockConditions().Len() == 0 &&
 					row.GetAvailablePeriod().GetValueOneofCase() != public_protocol_config.DQuestAvailablePeriodType_EnValueID_SpecificPeriod) {
 					continue
 				}
@@ -198,7 +190,7 @@ func buildUnlockIndexRows(rows []UnlockRow, functionID public_protocol_common.En
 		}
 
 		for _, unit := range conds {
-			if unit == nil {
+			if unit.IsNil() {
 				continue
 			}
 
@@ -257,8 +249,8 @@ func buildUnlockIndexRows(rows []UnlockRow, functionID public_protocol_common.En
 	}
 }
 
-func getUnlockValue(unlockCondition *public_protocol_common.Readonly_DFunctionUnlockCondition) int64 {
-	if unlockCondition == nil {
+func getUnlockValue(unlockCondition public_protocol_common.Readonly_DFunctionUnlockCondition) int64 {
+	if unlockCondition.IsNil() {
 		return 0
 	}
 

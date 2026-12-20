@@ -1031,11 +1031,8 @@ func (m *UserMailManager) MergeGlobalMails(ctx cd.RpcContext) (cd.RpcResult, int
 		if mail.MailData.Content != nil {
 			// 检查各类限制后添加
 			if len(mail.MailData.Content.MailLimit) > 0 {
-				readOnlyRuls := []*public_protocol_common.Readonly_DConditionRule{}
-				for _, rule := range mail.MailData.Content.MailLimit {
-					readOnlyRuls = append(readOnlyRuls, rule.ToReadonly())
-				}
-				ok := conditionMgr.CheckRules(ctx, readOnlyRuls, logic_condition.CreateEmptyRuleCheckerRuntime())
+				rules := mail.MailData.Content.AsReadonly().GetMailLimit()
+				ok := conditionMgr.CheckRules(ctx, rules.All(), logic_condition.CreateEmptyRuleCheckerRuntime())
 				if !ok.IsOK() {
 					ctx.LogDebug("CheckRules failed", "user_id", m.GetOwner().GetUserId(), "mail_id", mail.MailData.Record.GetMailId(), "error", ok.GetStandardError())
 					continue

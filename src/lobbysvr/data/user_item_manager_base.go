@@ -103,7 +103,7 @@ type UserItemManagerImpl interface {
 	AddItem(ctx cd.RpcContext, itemOffset []*ItemAddGuard, reason *ItemFlowReason) Result
 	SubItem(ctx cd.RpcContext, itemOffset []*ItemSubGuard, reason *ItemFlowReason) Result
 
-	GenerateItemInstanceFromCfgOffset(ctx cd.RpcContext, itemOffset *ppc.Readonly_DItemOffset) (*ppc.DItemInstance, Result)
+	GenerateItemInstanceFromCfgOffset(ctx cd.RpcContext, itemOffset ppc.Readonly_DItemOffset) (*ppc.DItemInstance, Result)
 	GenerateItemInstanceFromOffset(ctx cd.RpcContext, itemOffset *ppc.DItemOffset) (*ppc.DItemInstance, Result)
 	GenerateItemInstanceFromBasic(ctx cd.RpcContext, itemOffset *ppc.DItemBasic) (*ppc.DItemInstance, Result)
 

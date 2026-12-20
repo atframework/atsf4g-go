@@ -3,12 +3,12 @@ package lobbysvr_logic_module_unlock_internal
 import (
 	"time"
 
+	config "github.com/atframework/atsf4g-go/src/component/config"
+	cd "github.com/atframework/atsf4g-go/src/component/dispatcher"
 	private_protocol_pbdesc "github.com/atframework/atsf4g-go/src/component/protocol/private/pbdesc/protocol/pbdesc"
 	public_protocol_common "github.com/atframework/atsf4g-go/src/component/protocol/public/common/protocol/common"
 	public_protocol_config "github.com/atframework/atsf4g-go/src/component/protocol/public/config/protocol/config"
 	public_protocol_pbdesc "github.com/atframework/atsf4g-go/src/component/protocol/public/pbdesc/protocol/pbdesc"
-	config "github.com/atframework/atsf4g-go/src/component/config"
-	cd "github.com/atframework/atsf4g-go/src/component/dispatcher"
 
 	data "github.com/atframework/atsf4g-go/src/lobbysvr/data"
 	logic_module_unlock "github.com/atframework/atsf4g-go/src/lobbysvr/logic/module_unlock"
@@ -125,7 +125,7 @@ func (m *UserModuleUnlockManager) Rebuild(ctx cd.RpcContext) {
 
 		unlocked := false
 		if functionUnlockManager != nil {
-			unlocked = functionUnlockManager.CheckFunctionUnlock(ctx, row.GetUnlockCondition())
+			unlocked = functionUnlockManager.CheckFunctionUnlock(ctx, row.GetUnlockCondition().All())
 		}
 		if unlocked {
 			m.moduleUnlockInner(ctx, row.GetModuleId())
@@ -149,7 +149,7 @@ func (m *UserModuleUnlockManager) ChecekModuleUnlockCondition(ctx cd.RpcContext,
 		ctx.LogError("functionUnlockManager is nil")
 		return false
 	}
-	return functionUnlockManager.CheckFunctionUnlock(ctx, cfg.GetUnlockCondition())
+	return functionUnlockManager.CheckFunctionUnlock(ctx, cfg.GetUnlockCondition().All())
 }
 
 func (m *UserModuleUnlockManager) NotifyFunctionUnlock(ctx cd.RpcContext, functionID public_protocol_common.EnUnlockFunctionID, unlockIDs []int32) {
@@ -321,7 +321,7 @@ func (m *UserModuleUnlockManager) ReceviedReward(ctx cd.RpcContext, moduleId int
 		return cd.CreateRpcResultError(nil, public_protocol_pbdesc.EnErrorCode_EN_ERR_MODULE_REWARD_ALREADY_RECEIVED), nil
 	}
 	rewardCfg := config.GetConfigManager().GetCurrentConfigGroup().GetExcelModuleUnlockTypeByModuleId(moduleId)
-	if rewardCfg == nil || len(rewardCfg.GetRewards()) == 0 {
+	if rewardCfg == nil || rewardCfg.GetRewards().Len() == 0 {
 		return cd.CreateRpcResultError(nil, public_protocol_pbdesc.EnErrorCode_EN_ERR_MODULE_REWARD_NOT_FOUND), nil
 	}
 

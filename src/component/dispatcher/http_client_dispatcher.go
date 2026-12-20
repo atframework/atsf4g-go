@@ -145,7 +145,7 @@ func (d *HttpClientDispatcher) Reload() error {
 	}
 
 	d.clientConfigureMu.Lock()
-	d.clientConfigure = clientConfigure.ToReadonly()
+	d.clientConfigure = new(clientConfigure.AsReadonly())
 	d.clientConfigureMu.Unlock()
 	return nil
 }

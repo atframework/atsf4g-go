@@ -1,6 +1,8 @@
 package lobbysvr_logic_unlock
 
 import (
+	"iter"
+
 	cd "github.com/atframework/atsf4g-go/src/component/dispatcher"
 
 	public_protocol_common "github.com/atframework/atsf4g-go/src/component/protocol/public/common/protocol/common"
@@ -21,5 +23,5 @@ type UserUnlockManager interface {
 	RegisterFunctionUnlockEvent(ctx cd.RpcContext, functionID public_protocol_common.EnUnlockFunctionID, listener UserUnlockListener)
 	OnUserUnlockRangeDataChange(ctx cd.RpcContext, condType public_protocol_common.DFunctionUnlockCondition_EnConditionTypeID, oldValue, newValue int64)
 	OnUserUnlockDataChange(ctx cd.RpcContext, condType public_protocol_common.DFunctionUnlockCondition_EnConditionTypeID, value int64)
-	CheckFunctionUnlock(ctx cd.RpcContext, conditions []*public_protocol_common.Readonly_DFunctionUnlockCondition) bool
+	CheckFunctionUnlock(ctx cd.RpcContext, conditions iter.Seq2[int, public_protocol_common.Readonly_DFunctionUnlockCondition]) bool
 }

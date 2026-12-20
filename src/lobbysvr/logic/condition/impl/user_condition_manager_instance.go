@@ -2,7 +2,9 @@ package lobbysvr_logic_condition_impl
 
 import (
 	"fmt"
+	"iter"
 	"math"
+	"slices"
 	"time"
 
 	cd "github.com/atframework/atsf4g-go/src/component/dispatcher"
@@ -175,8 +177,8 @@ func (m *UserConditionManager) CheckStaticRuleId(ctx cd.RpcContext, ruleId int32
 		return cd.CreateRpcResultError(fmt.Errorf("rule config not found for rule id %d", ruleId), public_protocol_pbdesc.EnErrorCode_EN_ERR_CONDITION_RULE_ID_NOT_FOUND)
 	}
 
-	if len(ruleCfg.GetBasicLimit().GetRule()) > 0 {
-		return m.CheckStaticRules(ctx, ruleCfg.GetBasicLimit().GetRule(), runtime)
+	if ruleCfg.GetBasicLimit().GetRule().Len() > 0 {
+		return m.CheckStaticRules(ctx, ruleCfg.GetBasicLimit().GetRule().All(), runtime)
 	}
 
 	return cd.CreateRpcResultOk()
@@ -189,8 +191,8 @@ func (m *UserConditionManager) CheckDynamicRuleId(ctx cd.RpcContext, ruleId int3
 		return cd.CreateRpcResultError(fmt.Errorf("rule config not found for rule id %d", ruleId), public_protocol_pbdesc.EnErrorCode_EN_ERR_CONDITION_RULE_ID_NOT_FOUND)
 	}
 
-	if len(ruleCfg.GetBasicLimit().GetRule()) > 0 {
-		return m.CheckDynamicRules(ctx, ruleCfg.GetBasicLimit().GetRule(), runtime)
+	if ruleCfg.GetBasicLimit().GetRule().Len() > 0 {
+		return m.CheckDynamicRules(ctx, ruleCfg.GetBasicLimit().GetRule().All(), runtime)
 	}
 
 	return cd.CreateRpcResultOk()
@@ -205,11 +207,10 @@ func (m *UserConditionManager) CheckRuleId(ctx cd.RpcContext, ruleId int32, runt
 	return m.CheckDynamicRuleId(ctx, ruleId, runtime)
 }
 
-func (m *UserConditionManager) CheckStaticRules(ctx cd.RpcContext, rules []*public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime) cd.RpcResult {
-	if len(rules) == 0 {
+func (m *UserConditionManager) CheckStaticRules(ctx cd.RpcContext, rules iter.Seq2[int, public_protocol_common.Readonly_DConditionRule], runtime *logic_condition.RuleCheckerRuntime) cd.RpcResult {
+	if rules == nil {
 		return cd.CreateRpcResultOk()
 	}
-
 	for _, rule := range rules {
 		checkHandle := logic_condition.GetStaticRuleChecker(rule.GetRuleTypeTypeID())
 		if checkHandle == nil {
@@ -226,11 +227,10 @@ func (m *UserConditionManager) CheckStaticRules(ctx cd.RpcContext, rules []*publ
 	return cd.CreateRpcResultOk()
 }
 
-func (m *UserConditionManager) CheckDynamicRules(ctx cd.RpcContext, rules []*public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime) cd.RpcResult {
-	if len(rules) == 0 {
+func (m *UserConditionManager) CheckDynamicRules(ctx cd.RpcContext, rules iter.Seq2[int, public_protocol_common.Readonly_DConditionRule], runtime *logic_condition.RuleCheckerRuntime) cd.RpcResult {
+	if rules == nil {
 		return cd.CreateRpcResultOk()
 	}
-
 	for _, rule := range rules {
 		checkHandle := logic_condition.GetDynamicRuleChecker(rule.GetRuleTypeTypeID())
 		if checkHandle == nil {
@@ -247,7 +247,7 @@ func (m *UserConditionManager) CheckDynamicRules(ctx cd.RpcContext, rules []*pub
 	return cd.CreateRpcResultOk()
 }
 
-func (m *UserConditionManager) CheckRules(ctx cd.RpcContext, rules []*public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime) cd.RpcResult {
+func (m *UserConditionManager) CheckRules(ctx cd.RpcContext, rules iter.Seq2[int, public_protocol_common.Readonly_DConditionRule], runtime *logic_condition.RuleCheckerRuntime) cd.RpcResult {
 	result := m.CheckStaticRules(ctx, rules, runtime)
 	if !result.IsOK() {
 		return result
@@ -256,8 +256,8 @@ func (m *UserConditionManager) CheckRules(ctx cd.RpcContext, rules []*public_pro
 	return m.CheckDynamicRules(ctx, rules, runtime)
 }
 
-func (m *UserConditionManager) CheckDateTimeStaticLimit(ctx cd.RpcContext, rules []*public_protocol_common.Readonly_DConditionRuleRangeDatetime) cd.RpcResult {
-	if len(rules) == 0 {
+func (m *UserConditionManager) CheckDateTimeStaticLimit(ctx cd.RpcContext, rules logic_condition.DateTimeRules) cd.RpcResult {
+	if rules.Len() == 0 {
 		return cd.CreateRpcResultOk()
 	}
 
@@ -266,7 +266,7 @@ func (m *UserConditionManager) CheckDateTimeStaticLimit(ctx cd.RpcContext, rules
 
 	// 忽略低于1秒的精度
 	nowSec := ctx.GetNow().Unix()
-	for _, rule := range rules {
+	for _, rule := range rules.All() {
 		endTime := rule.GetEndTime().GetSeconds()
 
 		// 永远有效的时间段，直接通过，开始时间会在动态条件中检查
@@ -286,8 +286,8 @@ func (m *UserConditionManager) CheckDateTimeStaticLimit(ctx cd.RpcContext, rules
 	return cd.CreateRpcResultError(nil, public_protocol_pbdesc.EnErrorCode_EN_ERR_CONDITION_DATETIME_ALREADY_END)
 }
 
-func (m *UserConditionManager) CheckWeeklyTimeStaticLimit(ctx cd.RpcContext, rules []*public_protocol_common.Readonly_DConditionRuleRangeTime) cd.RpcResult {
-	if len(rules) == 0 {
+func (m *UserConditionManager) CheckWeeklyTimeStaticLimit(ctx cd.RpcContext, rules logic_condition.WeeklyTimeRules) cd.RpcResult {
+	if rules.Len() == 0 {
 		return cd.CreateRpcResultOk()
 	}
 
@@ -295,8 +295,7 @@ func (m *UserConditionManager) CheckWeeklyTimeStaticLimit(ctx cd.RpcContext, rul
 	toilateSeconds := int64(5)
 
 	nowWeekOffsetSec := getCurrentWeekOffsetSecond(ctx.GetNow())
-	for _, rule := range rules {
-
+	for _, rule := range rules.All() {
 		endTime := rule.GetEndTime().GetSeconds()
 
 		// 永远有效的时间段，直接通过，开始时间会在动态条件中检查
@@ -316,8 +315,8 @@ func (m *UserConditionManager) CheckWeeklyTimeStaticLimit(ctx cd.RpcContext, rul
 	return cd.CreateRpcResultError(nil, public_protocol_pbdesc.EnErrorCode_EN_ERR_CONDITION_DATETIME_ALREADY_END)
 }
 
-func (m *UserConditionManager) CheckDateTimeDynamicLimit(ctx cd.RpcContext, rules []*public_protocol_common.Readonly_DConditionRuleRangeDatetime) cd.RpcResult {
-	if len(rules) == 0 {
+func (m *UserConditionManager) CheckDateTimeDynamicLimit(ctx cd.RpcContext, rules logic_condition.DateTimeRules) cd.RpcResult {
+	if rules.Len() == 0 {
 		return cd.CreateRpcResultOk()
 	}
 
@@ -326,7 +325,7 @@ func (m *UserConditionManager) CheckDateTimeDynamicLimit(ctx cd.RpcContext, rule
 
 	// 忽略低于1秒的精度
 	nowSec := ctx.GetNow().Unix()
-	for _, rule := range rules {
+	for _, rule := range rules.All() {
 		startTime := rule.GetBeginTime().GetSeconds()
 		endTime := rule.GetEndTime().GetSeconds()
 		if startTime > nowSec+toilateSeconds {
@@ -349,8 +348,8 @@ func getCurrentWeekOffsetSecond(now time.Time) int64 {
 	return now.Unix() - weekStart.Unix()
 }
 
-func (m *UserConditionManager) CheckWeeklyTimeDynamicLimit(ctx cd.RpcContext, rules []*public_protocol_common.Readonly_DConditionRuleRangeTime) cd.RpcResult {
-	if len(rules) == 0 {
+func (m *UserConditionManager) CheckWeeklyTimeDynamicLimit(ctx cd.RpcContext, rules logic_condition.WeeklyTimeRules) cd.RpcResult {
+	if rules.Len() == 0 {
 		return cd.CreateRpcResultOk()
 	}
 
@@ -358,7 +357,7 @@ func (m *UserConditionManager) CheckWeeklyTimeDynamicLimit(ctx cd.RpcContext, ru
 	toilateSeconds := int64(5)
 
 	nowWeekOffsetSec := getCurrentWeekOffsetSecond(ctx.GetNow())
-	for _, rule := range rules {
+	for _, rule := range rules.All() {
 		startTime := rule.GetBeginTime().GetSeconds()
 		endTime := rule.GetEndTime().GetSeconds()
 
@@ -377,7 +376,7 @@ func (m *UserConditionManager) CheckWeeklyTimeDynamicLimit(ctx cd.RpcContext, ru
 	return cd.CreateRpcResultError(nil, public_protocol_pbdesc.EnErrorCode_EN_ERR_CONDITION_DATETIME_NOT_START)
 }
 
-func (m *UserConditionManager) CheckDateTimeLimit(ctx cd.RpcContext, rules []*public_protocol_common.Readonly_DConditionRuleRangeDatetime) cd.RpcResult {
+func (m *UserConditionManager) CheckDateTimeLimit(ctx cd.RpcContext, rules logic_condition.DateTimeRules) cd.RpcResult {
 	result := m.CheckDateTimeStaticLimit(ctx, rules)
 	if !result.IsOK() {
 		return result
@@ -386,27 +385,27 @@ func (m *UserConditionManager) CheckDateTimeLimit(ctx cd.RpcContext, rules []*pu
 	return m.CheckDateTimeDynamicLimit(ctx, rules)
 }
 
-func (m *UserConditionManager) CheckBasicStaticLimit(ctx cd.RpcContext, limit *public_protocol_common.Readonly_DConditionBasicLimit, runtime *logic_condition.RuleCheckerRuntime) cd.RpcResult {
-	if limit == nil {
+func (m *UserConditionManager) CheckBasicStaticLimit(ctx cd.RpcContext, limit public_protocol_common.Readonly_DConditionBasicLimit, runtime *logic_condition.RuleCheckerRuntime) cd.RpcResult {
+	if limit.IsNil() {
 		return cd.CreateRpcResultOk()
 	}
 
-	if len(limit.GetValidTime()) > 0 {
+	if limit.GetValidTime().Len() > 0 {
 		result := m.CheckDateTimeStaticLimit(ctx, limit.GetValidTime())
 		if !result.IsOK() {
 			return result
 		}
 	}
 
-	if len(limit.GetWeeklyValidTime()) > 0 {
+	if limit.GetWeeklyValidTime().Len() > 0 {
 		result := m.CheckWeeklyTimeStaticLimit(ctx, limit.GetWeeklyValidTime())
 		if !result.IsOK() {
 			return result
 		}
 	}
 
-	if len(limit.GetRule()) > 0 {
-		result := m.CheckStaticRules(ctx, limit.GetRule(), runtime)
+	if limit.GetRule().Len() > 0 {
+		result := m.CheckStaticRules(ctx, limit.GetRule().All(), runtime)
 		if !result.IsOK() {
 			return result
 		}
@@ -415,27 +414,27 @@ func (m *UserConditionManager) CheckBasicStaticLimit(ctx cd.RpcContext, limit *p
 	return cd.CreateRpcResultOk()
 }
 
-func (m *UserConditionManager) CheckBasicDynamicLimit(ctx cd.RpcContext, limit *public_protocol_common.Readonly_DConditionBasicLimit, runtime *logic_condition.RuleCheckerRuntime) cd.RpcResult {
-	if limit == nil {
+func (m *UserConditionManager) CheckBasicDynamicLimit(ctx cd.RpcContext, limit public_protocol_common.Readonly_DConditionBasicLimit, runtime *logic_condition.RuleCheckerRuntime) cd.RpcResult {
+	if limit.IsNil() {
 		return cd.CreateRpcResultOk()
 	}
 
-	if len(limit.GetValidTime()) > 0 {
+	if limit.GetValidTime().Len() > 0 {
 		result := m.CheckDateTimeDynamicLimit(ctx, limit.GetValidTime())
 		if !result.IsOK() {
 			return result
 		}
 	}
 
-	if len(limit.GetWeeklyValidTime()) > 0 {
+	if limit.GetWeeklyValidTime().Len() > 0 {
 		result := m.CheckWeeklyTimeDynamicLimit(ctx, limit.GetWeeklyValidTime())
 		if !result.IsOK() {
 			return result
 		}
 	}
 
-	if len(limit.GetRule()) > 0 {
-		result := m.CheckDynamicRules(ctx, limit.GetRule(), runtime)
+	if limit.GetRule().Len() > 0 {
+		result := m.CheckDynamicRules(ctx, limit.GetRule().All(), runtime)
 		if !result.IsOK() {
 			return result
 		}
@@ -444,7 +443,7 @@ func (m *UserConditionManager) CheckBasicDynamicLimit(ctx cd.RpcContext, limit *
 	return cd.CreateRpcResultOk()
 }
 
-func (m *UserConditionManager) CheckBasicLimit(ctx cd.RpcContext, limit *public_protocol_common.Readonly_DConditionBasicLimit, runtime *logic_condition.RuleCheckerRuntime) cd.RpcResult {
+func (m *UserConditionManager) CheckBasicLimit(ctx cd.RpcContext, limit public_protocol_common.Readonly_DConditionBasicLimit, runtime *logic_condition.RuleCheckerRuntime) cd.RpcResult {
 	result := m.CheckBasicStaticLimit(ctx, limit, runtime)
 	if !result.IsOK() {
 		return result
@@ -454,7 +453,7 @@ func (m *UserConditionManager) CheckBasicLimit(ctx cd.RpcContext, limit *public_
 }
 
 func (m *UserConditionManager) RefreshCounter(_ctx cd.RpcContext, now time.Time,
-	limit *public_protocol_common.Readonly_DConditionCounterLimit,
+	limit public_protocol_common.Readonly_DConditionCounterLimit,
 	storage *public_protocol_common.DConditionCounterStorage,
 ) {
 	if m == nil || storage == nil {
@@ -572,8 +571,8 @@ func (m *UserConditionManager) HasCounterLimit(limit *public_protocol_common.DCo
 		(limit.GetDynamicDuration().GetSeconds() > 0)
 }
 
-func (m *UserConditionManager) HasCounterLimitCfg(limit *public_protocol_common.Readonly_DConditionCounterLimit) bool {
-	if limit == nil {
+func (m *UserConditionManager) HasCounterLimitCfg(limit public_protocol_common.Readonly_DConditionCounterLimit) bool {
+	if limit.IsNil() {
 		return false
 	}
 
@@ -585,10 +584,10 @@ func (m *UserConditionManager) HasCounterLimitCfg(limit *public_protocol_common.
 		(limit.GetDynamicDuration().GetSeconds() > 0)
 }
 
-func (m *UserConditionManager) CalculateCounterLimitCfgMaxLeftTimes(limit *public_protocol_common.Readonly_DConditionCounterLimit,
+func (m *UserConditionManager) CalculateCounterLimitCfgMaxLeftTimes(limit public_protocol_common.Readonly_DConditionCounterLimit,
 	storage *public_protocol_common.DConditionCounterStorage,
 ) int64 {
-	if limit == nil || storage == nil {
+	if limit.IsNil() || storage == nil {
 		return 0
 	}
 
@@ -637,7 +636,7 @@ func (m *UserConditionManager) CalculateCounterLimitCfgMaxLeftTimes(limit *publi
 }
 
 func (m *UserConditionManager) CheckCounterStaticLimit(ctx cd.RpcContext, now time.Time, offset int64,
-	limit *public_protocol_common.Readonly_DConditionCounterLimit,
+	limit public_protocol_common.Readonly_DConditionCounterLimit,
 	storage *public_protocol_common.DConditionCounterStorage,
 ) cd.RpcResult {
 	if offset < 0 {
@@ -646,7 +645,7 @@ func (m *UserConditionManager) CheckCounterStaticLimit(ctx cd.RpcContext, now ti
 
 	m.RefreshCounter(ctx, now, limit, storage)
 
-	if limit == nil {
+	if limit.IsNil() {
 		return cd.CreateRpcResultOk()
 	}
 
@@ -664,7 +663,7 @@ func (m *UserConditionManager) CheckCounterStaticLimit(ctx cd.RpcContext, now ti
 }
 
 func (m *UserConditionManager) CheckCounterDynamicLimit(ctx cd.RpcContext, now time.Time, offset int64,
-	limit *public_protocol_common.Readonly_DConditionCounterLimit,
+	limit public_protocol_common.Readonly_DConditionCounterLimit,
 	storage *public_protocol_common.DConditionCounterStorage,
 ) cd.RpcResult {
 	if offset < 0 {
@@ -673,7 +672,7 @@ func (m *UserConditionManager) CheckCounterDynamicLimit(ctx cd.RpcContext, now t
 
 	m.RefreshCounter(ctx, now, limit, storage)
 
-	if limit == nil {
+	if limit.IsNil() {
 		return cd.CreateRpcResultOk()
 	}
 
@@ -714,7 +713,7 @@ func (m *UserConditionManager) CheckCounterDynamicLimit(ctx cd.RpcContext, now t
 }
 
 func (m *UserConditionManager) CheckCounterLimit(ctx cd.RpcContext, now time.Time, offset int64,
-	limit *public_protocol_common.Readonly_DConditionCounterLimit,
+	limit public_protocol_common.Readonly_DConditionCounterLimit,
 	storage *public_protocol_common.DConditionCounterStorage,
 ) cd.RpcResult {
 	result := m.CheckCounterStaticLimit(ctx, now, offset, limit, storage)
@@ -726,7 +725,7 @@ func (m *UserConditionManager) CheckCounterLimit(ctx cd.RpcContext, now time.Tim
 }
 
 func (m *UserConditionManager) AddCounter(ctx cd.RpcContext, now time.Time, offset int64,
-	limit *public_protocol_common.Readonly_DConditionCounterLimit,
+	limit public_protocol_common.Readonly_DConditionCounterLimit,
 	storage *public_protocol_common.DConditionCounterStorage,
 ) cd.RpcResult {
 	if storage == nil || offset <= 0 {
@@ -758,7 +757,7 @@ func (m *UserConditionManager) AddCounter(ctx cd.RpcContext, now time.Time, offs
 }
 
 func checkRuleRuleInsIdStatic(m logic_condition.UserConditionManager, ctx cd.RpcContext,
-	rule *public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
+	rule public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
 ) cd.RpcResult {
 	ruleCfg := config.GetConfigManager().GetCurrentConfigGroup().GetExcelConditionRuleInsByRuleInsId(rule.GetRuleInsId())
 	if ruleCfg == nil {
@@ -775,11 +774,11 @@ func checkRuleRuleInsIdStatic(m logic_condition.UserConditionManager, ctx cd.Rpc
 		return checkRuleRuleInsIdStatic(m, ctx, ruleCfg.GetRule(), runtime)
 	}
 
-	return m.CheckStaticRules(ctx, []*public_protocol_common.Readonly_DConditionRule{ruleCfg.GetRule()}, runtime)
+	return m.CheckStaticRules(ctx, slices.All([]public_protocol_common.Readonly_DConditionRule{ruleCfg.GetRule()}), runtime)
 }
 
 func checkRuleRuleInsIdDynamic(m logic_condition.UserConditionManager, ctx cd.RpcContext,
-	rule *public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
+	rule public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
 ) cd.RpcResult {
 	ruleCfg := config.GetConfigManager().GetCurrentConfigGroup().GetExcelConditionRuleInsByRuleInsId(rule.GetRuleInsId())
 	if ruleCfg == nil {
@@ -796,5 +795,5 @@ func checkRuleRuleInsIdDynamic(m logic_condition.UserConditionManager, ctx cd.Rp
 		return checkRuleRuleInsIdDynamic(m, ctx, ruleCfg.GetRule(), runtime)
 	}
 
-	return m.CheckDynamicRules(ctx, []*public_protocol_common.Readonly_DConditionRule{ruleCfg.GetRule()}, runtime)
+	return m.CheckDynamicRules(ctx, slices.All([]public_protocol_common.Readonly_DConditionRule{ruleCfg.GetRule()}), runtime)
 }

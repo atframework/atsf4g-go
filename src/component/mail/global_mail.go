@@ -30,7 +30,7 @@ func compactMails(_ctx cd.AwaitableContext, dbData *private_protocol_pbdesc.Data
 		return
 	}
 	constIndex := configGroup.GetCustomIndex().GetConstIndex()
-	if constIndex == nil {
+	if constIndex.IsNil() {
 		return
 	}
 	maxMailCount := constIndex.GetGlobalMailMaxCountPerMajorType()
@@ -61,10 +61,8 @@ func compactMails(_ctx cd.AwaitableContext, dbData *private_protocol_pbdesc.Data
 
 	// 用于检查未来生效的邮件，防止起始生效时间异常过高而无法删除
 	deliveryTimeMaxOffset := int64(30 * 24 * 3600) // 默认30天
-	sectionConfig := configGroup.GetSectionConfig()
-	if sectionConfig != nil && sectionConfig.GetMail() != nil &&
-		sectionConfig.GetMail().GetCompactDeliveryTimeMaxOffset() != nil {
-		deliveryTimeMaxOffset = int64(sectionConfig.GetMail().GetCompactDeliveryTimeMaxOffset().GetSeconds())
+	if offset := configGroup.GetSectionConfig().GetMail().GetCompactDeliveryTimeMaxOffset(); offset != nil {
+		deliveryTimeMaxOffset = offset.GetSeconds()
 	}
 	if deliveryTimeMaxOffset <= 0 {
 		deliveryTimeMaxOffset = 30 * 24 * 3600
@@ -219,8 +217,8 @@ func addGlobalMailInner(
 		configGroup := config.GetConfigManager().GetCurrentConfigGroup()
 		if configGroup != nil {
 			constIndex := configGroup.GetCustomIndex().GetConstIndex()
-			if constIndex != nil && constIndex.GetMailDefaultExpire() != nil {
-				defaultExpire = int64(constIndex.GetMailDefaultExpire().GetSeconds())
+			if expiry := constIndex.GetMailDefaultExpire(); expiry != nil {
+				defaultExpire = expiry.GetSeconds()
 			}
 		}
 		mail.ExpiredTime = mail.GetStartTime() + defaultExpire

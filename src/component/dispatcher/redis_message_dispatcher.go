@@ -122,7 +122,7 @@ func (d *RedisMessageDispatcher) Init(initCtx context.Context) error {
 	}
 
 	redisCfg := config.GetConfigManager().GetCurrentConfigGroup().GetSectionConfig().GetRedis()
-	if len(redisCfg.GetAddrs()) == 0 {
+	if redisCfg.GetAddrs().Len() == 0 {
 		d.DispatcherBase.GetLogger().LogError("redis config error empty")
 		return fmt.Errorf("redis config error empty")
 	}
@@ -140,15 +140,19 @@ func (d *RedisMessageDispatcher) Init(initCtx context.Context) error {
 	redis.SetLogger(&d.log)
 	if redisCfg.GetClusterMode() {
 		d.GetLogger().LogInfo("Init Redis Cluster Client")
+		addrs := make([]string, redisCfg.GetAddrs().Len())
+		for i, addr := range redisCfg.GetAddrs().All() {
+			addrs[i] = addr
+		}
 		d.redisInstance = redis.NewClusterClient(&redis.ClusterOptions{
-			Addrs:    redisCfg.GetAddrs(),
+			Addrs:    addrs,
 			Password: redisCfg.GetPassword(),
 			PoolSize: int(redisCfg.GetPoolSize()),
 		})
 	} else {
 		d.GetLogger().LogInfo("Init Redis Client")
 		d.redisInstance = redis.NewClient(&redis.Options{
-			Addr:     redisCfg.GetAddrs()[0],
+			Addr:     redisCfg.GetAddrs().At(0),
 			Password: redisCfg.GetPassword(),
 			PoolSize: int(redisCfg.GetPoolSize()),
 		})
@@ -159,7 +163,8 @@ func (d *RedisMessageDispatcher) Init(initCtx context.Context) error {
 		return fmt.Errorf("create redis cluster client failed")
 	}
 
-	newCtx, _ := context.WithTimeout(initCtx, time.Duration(3)*time.Second)
+	newCtx, cancel := context.WithTimeout(initCtx, 3*time.Second)
+	defer cancel()
 	sha, err := d.redisInstance.ScriptLoad(newCtx, CASLuaScript).Result()
 	if err != nil {
 		d.GetLogger().LogError("register CAS lua script failed", "err", err)

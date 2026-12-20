@@ -39,12 +39,12 @@ func getTapTapConfigure(manager op_types.OpenPlatformManager) *private_protocol_
 		return nil
 	}
 
-	channels := configure.GetChannel()
-	if channels == nil {
+	channel := configure.GetChannel().GetTaptap()
+	if channel.IsNil() {
 		return nil
 	}
 
-	return channels.GetTaptap()
+	return &channel
 }
 
 func (d *TapTapChannelDelegate) IsError(r op_types.OpenPlatformRpcError) bool {

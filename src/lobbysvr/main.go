@@ -46,7 +46,7 @@ func main() {
 		for _, gm := range serverConfig.GetGmWhiteList() {
 			gmWhiteList[strings.TrimSpace(gm)] = struct{}{}
 		}
-		return serverConfig.ToReadonly(), nil
+		return new(serverConfig.AsReadonly()), nil
 	})
 
 	sessionManager := uc.CreateSessionManager(app)

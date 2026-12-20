@@ -1,23 +1,23 @@
 package lobbysvr_logic_quest_handler
 
 import (
+	cd "github.com/atframework/atsf4g-go/src/component/dispatcher"
 	private_protocol_pbdesc "github.com/atframework/atsf4g-go/src/component/protocol/private/pbdesc/protocol/pbdesc"
 	public_protocol_config "github.com/atframework/atsf4g-go/src/component/protocol/public/config/protocol/config"
 	public_protocol_pbdesc "github.com/atframework/atsf4g-go/src/component/protocol/public/pbdesc/protocol/pbdesc"
-	cd "github.com/atframework/atsf4g-go/src/component/dispatcher"
 	data "github.com/atframework/atsf4g-go/src/lobbysvr/data"
 )
 
 // InitProgressHandler 进度初始化处理函数
 type InitProgressHandler func(ctx cd.RpcContext,
-	progressCfg *public_protocol_config.Readonly_DQuestConditionProgress,
+	progressCfg public_protocol_config.Readonly_DQuestConditionProgress,
 	questData *public_protocol_pbdesc.DUserQuestProgressData,
 	user *data.User) cd.RpcResult
 
 // UpdateProgressHandler 进度更新处理函数
 type UpdateProgressHandler func(ctx cd.RpcContext,
 	params *private_protocol_pbdesc.QuestTriggerParams,
-	cfg *public_protocol_config.Readonly_DQuestConditionProgress,
+	cfg public_protocol_config.Readonly_DQuestConditionProgress,
 	questData *public_protocol_pbdesc.DUserQuestProgressData) cd.RpcResult
 
 // UserQuestProgressIndexParams 进度索引参数

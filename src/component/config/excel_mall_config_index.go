@@ -21,7 +21,7 @@ func initExcelMallConfigIndex(group *generate_config.ConfigGroup) error {
 		if v.GetMallType() == public_protocol_common.EnMallType_EN_MALL_TYPE_INVALID {
 			continue
 		}
-		for _, sheetId := range v.GetMallSheetIds() {
+		for _, sheetId := range v.GetMallSheetIds().All() {
 			_, ok := index[sheetId]
 			if ok {
 				return fmt.Errorf("mall sheet id dup, sheet %d, mall %d", sheetId, v.GetMallType())

@@ -182,7 +182,7 @@ func AddJobsWithRetry(
 	if jobData.GetLeftRetryTimes() <= 0 {
 		defaultRetryTimes := int32(3)
 		cfg := config.GetConfigManager().GetCurrentConfigGroup().GetSectionConfig().GetUser().GetAsyncJob()
-		if cfg != nil && cfg.GetDefaultRetryTimes() > 0 {
+		if cfg.GetDefaultRetryTimes() > 0 {
 			defaultRetryTimes = cfg.GetDefaultRetryTimes()
 		}
 		jobData.LeftRetryTimes = defaultRetryTimes

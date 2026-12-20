@@ -113,8 +113,8 @@ func addUserMailInner(
 		defaultExpire := int64(30 * 24 * 3600) // 默认30天
 		if configGroup != nil {
 			constIndex := configGroup.GetCustomIndex().GetConstIndex()
-			if constIndex != nil && constIndex.GetMailDefaultExpire() != nil {
-				defaultExpire = int64(constIndex.GetMailDefaultExpire().GetSeconds())
+			if expiry := constIndex.GetMailDefaultExpire(); expiry != nil {
+				defaultExpire = expiry.GetSeconds()
 			}
 		}
 		mail.ExpiredTime = mail.GetStartTime() + defaultExpire

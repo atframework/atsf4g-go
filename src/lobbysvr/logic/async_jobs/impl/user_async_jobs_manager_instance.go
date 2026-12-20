@@ -243,7 +243,7 @@ func (m *UserAsyncJobsManager) TryAsyncJobs(ctx cd.RpcContext) bool {
 		d, d.CreateRpcContext(), m.GetOwner().GetActorExecutor(),
 		func(rd cd.DispatcherImpl, actor *cd.ActorExecutor, timeout time.Duration) *async_jobs_action.TaskActionPlayerRemotePatchJobs {
 			return async_jobs_action.CreateTaskActionPlayerRemotePatchJobs(
-				cd.CreateNoMessageTaskActionBase(rd, actor, timeout),
+				rd, actor, timeout,
 				owner,
 				m,
 				asyncJobTypes,

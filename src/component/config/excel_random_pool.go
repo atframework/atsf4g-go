@@ -68,12 +68,12 @@ func initExcelRandomPoolConfigIndex(group *generate_config.ConfigGroup) error {
 				PoolId:     k.PoolId,
 				Times:      v[0].GetTimes(),
 				RandomType: v[0].GetRandomType(),
-				Elements:   make([]*public_protocol_config.Readonly_DRandomPoolElement, 0),
+				Elements:   make([]public_protocol_config.Readonly_DRandomPoolElement, 0),
 			}
 			group.GetCustomIndex().RandomPoolIndex[k.PoolId] = data
 		}
 		for _, rows := range v {
-			for _, row := range rows.GetElements() {
+			for _, row := range rows.GetElements().All() {
 				if row.GetWeight() <= 0 {
 					continue
 				}
@@ -187,7 +187,7 @@ func randomWithPoolInternal(poolID int32, used map[int32]struct{},
 }
 
 // N选1, 执行M次
-func handleIndependent(elements []*public_protocol_config.Readonly_DRandomPoolElement, times int32, used map[int32]struct{}) (ret public_protocol_pbdesc.EnErrorCode, result []*public_protocol_common.DItemOffset) {
+func handleIndependent(elements []public_protocol_config.Readonly_DRandomPoolElement, times int32, used map[int32]struct{}) (ret public_protocol_pbdesc.EnErrorCode, result []*public_protocol_common.DItemOffset) {
 	var sumWeight int32
 
 	for _, e := range elements {
@@ -222,8 +222,8 @@ func handleIndependent(elements []*public_protocol_config.Readonly_DRandomPoolEl
 }
 
 // N选M 不重复
-func handleExclusive(elements []*public_protocol_config.Readonly_DRandomPoolElement, times int32, used map[int32]struct{}) (ret public_protocol_pbdesc.EnErrorCode, result []*public_protocol_common.DItemOffset) {
-	valid := make([]*public_protocol_config.Readonly_DRandomPoolElement, 0)
+func handleExclusive(elements []public_protocol_config.Readonly_DRandomPoolElement, times int32, used map[int32]struct{}) (ret public_protocol_pbdesc.EnErrorCode, result []*public_protocol_common.DItemOffset) {
+	valid := make([]public_protocol_config.Readonly_DRandomPoolElement, 0)
 	var sumWeight int32
 	for _, e := range elements {
 		if validElement(e) {
@@ -278,7 +278,7 @@ func handleExclusive(elements []*public_protocol_config.Readonly_DRandomPoolElem
 }
 
 // 自选池
-func handleCustom(elements []*public_protocol_config.Readonly_DRandomPoolElement, times int32, used map[int32]struct{},
+func handleCustom(elements []public_protocol_config.Readonly_DRandomPoolElement, times int32, used map[int32]struct{},
 	customIndex []int32,
 ) (ret public_protocol_pbdesc.EnErrorCode, result []*public_protocol_common.DItemOffset) {
 	if len(customIndex) != int(times) {
@@ -315,7 +315,7 @@ func handleCustom(elements []*public_protocol_config.Readonly_DRandomPoolElement
 }
 
 // 下发所有道具
-func handleAll(elements []*public_protocol_config.Readonly_DRandomPoolElement, times int32, used map[int32]struct{}) (ret public_protocol_pbdesc.EnErrorCode, result []*public_protocol_common.DItemOffset) {
+func handleAll(elements []public_protocol_config.Readonly_DRandomPoolElement, times int32, used map[int32]struct{}) (ret public_protocol_pbdesc.EnErrorCode, result []*public_protocol_common.DItemOffset) {
 	for i := 0; i < int(times); i++ {
 		for _, e := range elements {
 			if validElement(e) {
@@ -333,7 +333,7 @@ func handleAll(elements []*public_protocol_config.Readonly_DRandomPoolElement, t
 
 // ---------------- 工具函数 ----------------
 
-func addRandomResult(item *public_protocol_config.Readonly_DRandomPoolElement, used map[int32]struct{}) (ret public_protocol_pbdesc.EnErrorCode, result []*public_protocol_common.DItemOffset) {
+func addRandomResult(item public_protocol_config.Readonly_DRandomPoolElement, used map[int32]struct{}) (ret public_protocol_pbdesc.EnErrorCode, result []*public_protocol_common.DItemOffset) {
 	minCount := item.GetCount().GetMinCount()
 	maxCount := item.GetCount().GetMaxCount()
 	if minCount > maxCount {
@@ -369,6 +369,6 @@ type itemCountExpire struct {
 	expireOffset int64
 }
 
-func validElement(element *public_protocol_config.Readonly_DRandomPoolElement) bool {
-	return element != nil && element.GetTypeId() != 0 && element.GetCount().GetMinCount() > 0 && element.GetWeight() > 0
+func validElement(element public_protocol_config.Readonly_DRandomPoolElement) bool {
+	return !element.IsNil() && element.GetTypeId() != 0 && element.GetCount().GetMinCount() > 0 && element.GetWeight() > 0
 }

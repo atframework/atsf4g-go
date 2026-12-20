@@ -1,6 +1,8 @@
 package lobbysvr_logic_global_mail_action
 
 import (
+	"time"
+
 	atframework_component_config "github.com/atframework/atsf4g-go/src/component/config"
 	db "github.com/atframework/atsf4g-go/src/component/db"
 	cd "github.com/atframework/atsf4g-go/src/component/dispatcher"
@@ -33,9 +35,11 @@ type TaskActionGlobalMailSyncObjects struct {
 }
 
 // CreateTaskActionGlobalMailSyncObjects 创建全局邮件同步任务
-func CreateTaskActionGlobalMailSyncObjects(base cd.TaskActionNoMessageBase, mgr GlobalMailManagerForSync) *TaskActionGlobalMailSyncObjects {
+func CreateTaskActionGlobalMailSyncObjects(
+	dispatcher cd.DispatcherImpl, actor *cd.ActorExecutor, timeout time.Duration, mgr GlobalMailManagerForSync,
+) *TaskActionGlobalMailSyncObjects {
 	return &TaskActionGlobalMailSyncObjects{
-		TaskActionNoMessageBase: base,
+		TaskActionNoMessageBase: cd.CreateNoMessageTaskActionBase(dispatcher, actor, timeout),
 		manager:                 mgr,
 	}
 }

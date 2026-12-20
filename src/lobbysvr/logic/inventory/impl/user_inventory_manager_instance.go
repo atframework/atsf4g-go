@@ -536,8 +536,8 @@ func (m *UserInventoryManager) SubItem(ctx cd.RpcContext, itemOffset []*data.Ite
 	return cd.CreateRpcResultOk()
 }
 
-func (m *UserInventoryManager) GenerateItemInstanceFromCfgOffset(_ctx cd.RpcContext, itemOffset *public_protocol_common.Readonly_DItemOffset) (*public_protocol_common.DItemInstance, data.Result) {
-	if itemOffset == nil {
+func (m *UserInventoryManager) GenerateItemInstanceFromCfgOffset(_ctx cd.RpcContext, itemOffset public_protocol_common.Readonly_DItemOffset) (*public_protocol_common.DItemInstance, data.Result) {
+	if itemOffset.IsNil() {
 		return nil, cd.CreateRpcResultError(fmt.Errorf("itemOffset is nil"), public_protocol_pbdesc.EnErrorCode(public_protocol_pbdesc.EnErrorCode_EN_ERR_INVALID_PARAM))
 	}
 
@@ -763,7 +763,7 @@ func registerCondition() {
 }
 
 func checkRuleHasItem(m logic_condition.UserConditionManager, ctx cd.RpcContext,
-	rule *public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
+	rule public_protocol_common.Readonly_DConditionRule, runtime *logic_condition.RuleCheckerRuntime,
 ) cd.RpcResult {
 	typeId := rule.GetHasItem().GetItemId()
 	if typeId == 0 {

@@ -22,7 +22,7 @@ func GetInitProgressHandlerByType(progressType int32) InitProgressHandler {
 
 func defaultInitProgressHandler() InitProgressHandler {
 	return func(_ cd.RpcContext,
-		_ *public_protocol_config.Readonly_DQuestConditionProgress,
+		_ public_protocol_config.Readonly_DQuestConditionProgress,
 		questData *public_protocol_pbdesc.DUserQuestProgressData,
 		_ *data.User) cd.RpcResult {
 		if questData != nil {

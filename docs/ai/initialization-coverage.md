@@ -87,7 +87,7 @@
 | `C14.2` / 固化 CI/CD 凭据与 GitHub Actions 完整 commit SHA 固定规则，以及 Helm/部署准备与环境验收分离边界 | 适用；仓库已有 `Jenkinsfile`、`install/cloud-native/` 与 `script/` | `docs/ai/engineering-governance.md`（§3.2–§3.3）；`AGENTS.md`（完成与同步检查） | 已覆盖 | 已核对 `Jenkinsfile` 中 `FEISHU_PROJECT_Y_URL` 及 Helm/脚本路径并写入规则 |
 | `C15.1` / 沉淀 Go 测试、回归、mock/集成边界、`.golangci.yaml`、`tools/lint-runner` 差异、Markdown 与图表质量门禁 | 适用；仓库为多模块 Go 项目且含 MkDocs 图表文档 | `.agents/skills/go-testing-and-lint/SKILL.md`；`AGENTS.md`（开发构建与验证、完成与同步检查） | 已覆盖 | 已核实 `tools/lint-runner` 忽略退出码且跳过无 `go.mod` 子目录的真实行为并写入提醒 |
 | `C15.2` / 运行无需 codegen 的代表性 Go 单测及全部本次文档/Skill 确定性结构校验 | 适用；核验既有测试基线与本次纯文档/配置变更质量 | `.agents/skills/go-testing-and-lint/SKILL.md`；全部本次产物 | 已覆盖 | 仓库根目录 `go test -v -count=1 ./src/component/logical_time/...` exit=0（8 PASS, 0.351s）；Python 结构校验（含 links/fences/headings/CRLF/UTF-8/frontmatter）+ `yq` 均 exit=0 |
-| `C15.3` / 运行 `markdownlint-cli2`、`golangci-lint` 及 `src/lobbysvr` 全量测试 | 适用；对应外部 lint 与需 codegen 的模块测试入口 | `.agents/skills/go-testing-and-lint/SKILL.md`；`AGENTS.md`（开发构建与验证） | 阻塞 | 缺失条件：本机未安装 `markdownlint-cli2` 与 `golangci-lint`（均为 MISSING），且本次未修改 Go 源码也未触发 `task build` 生成 `*.pb.go`。下一步：安装相应工具并在需要验证 Go 行为变更时先执行 `task build:lobbysvr` 后运行测试与 lint |
+| `C15.3` / 运行 `markdownlint-cli2`、`golangci-lint` 及 `src/lobbysvr` 全量测试 | 适用；对应外部 lint 与需 codegen 的模块测试入口 | `.agents/skills/go-testing-and-lint/SKILL.md`；`AGENTS.md`（开发构建与验证） | 阻塞 | 缺失条件：本机未安装 `markdownlint-cli2` 与 `golangci-lint`（均为 MISSING），且本次未修改 Go 源码也未触发 `task build` 生成 `*.pb.go`。下一步：按根目录 `mise.toml` 准备 `golangci-lint`，执行 `go tool dev build -service lobbysvr` 后运行测试与 lint |
 | `C16.1` / 区分等待窗口/子进程超时/总截止时间，固化项目预算、脱敏诊断、有限退避重试、幂等防重放与非交互规则 | 适用；构建、下载、CI 与部署均涉及长耗时或副作用命令 | `.agents/skills/cli-and-shell-conventions/SKILL.md`（工作流 §4）；`AGENTS.md`（工具与执行约定） | 已覆盖 | 已结合 `Jenkinsfile`（`5m`/`10m`）与 `.golangci.yaml`（`5m`）落地 |
 | `C17.1` / 在常驻 `AGENTS.md` 写入“尽可能优先使用现代 CLI”可执行提示及本机已装/回退说明 | 适用；确保每次会话生效 | `AGENTS.md`（工具与执行约定） | 已覆盖 | 已回读确认包含具体优先顺序、本机已装（`rg`/`jq`/`yq`/`zstd`）、回退与完整清单链接 |
 | `C17.2` / 完整保留输入清单全部现代 CLI 候选（实际表格 30 项，正文误标 31 项已如实注明）与本机探测结果 | 适用；禁止压缩为工具类别概述 | `.agents/skills/cli-and-shell-conventions/references/modern-cli-catalog.md`（全文） | 已覆盖 | Python 校验确认 30/30 工具条目及链接齐全；2026-11-25 实测 4 项已装（`rg 16.0.0`、`jq 1.8.2`、`yq v4.54.3`、`zstd 1.6.0`）、26 项缺失 |
@@ -117,6 +117,6 @@
   2. `C08.2`：在 Claude Code 会话中运行 `/context`，核实 `CLAUDE.md` → `@AGENTS.md` 正确加载且未被本地文件遮蔽。
   3. `C09.3`：安装 `skills-ref` 后对 `.agents/skills/` 下 6 个目录运行 `skills-ref validate <skill-dir>`。
   4. `C10.2`：对 6 个新建 Skill 在目标客户端/模型 harness 中运行触发查询集（~20 条×多次）与 2–3 个对照任务输出评估。
-  5. `C15.3`：在安装 `markdownlint-cli2`、`golangci-lint`（`v2.6.0`）并执行 `task build:lobbysvr` 后，运行文档 lint、Go lint（直接在 `src/lobbysvr` 与 `src/component` 执行）与 `src/lobbysvr` 全量单测。
+  5. `C15.3`：按 [mise.toml](../../mise.toml) 准备 `golangci-lint`，执行 `go tool dev build -service lobbysvr` 后，运行 `markdownlint-cli2`、`go tool dev lint` 和 `go test ./src/lobbysvr/...`。
   6. `C00.2` / `C21.2`：上述 5 项运行验收全部通过后，更新对应子项与父章状态为 `已覆盖`，即可将初始化结论升级为“完成”。
 - **授权边界**：后续执行 `skills-ref`/`markdownlint-cli2`/`golangci-lint` 安装、交互式客户端评测、`task build` 全量工具下载，或 `git commit`/`push`，需在明确授权范围内进行。

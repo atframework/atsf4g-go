@@ -2,12 +2,14 @@ package lobbysvr_logic_unlock_internal
 
 import (
 	"fmt"
+	"iter"
+	"slices"
 
-	private_protocol_pbdesc "github.com/atframework/atsf4g-go/src/component/protocol/private/pbdesc/protocol/pbdesc"
-	public_protocol_common "github.com/atframework/atsf4g-go/src/component/protocol/public/common/protocol/common"
 	config "github.com/atframework/atsf4g-go/src/component/config"
 	atframework_component_config_custom_index_type "github.com/atframework/atsf4g-go/src/component/config/custom_index"
 	cd "github.com/atframework/atsf4g-go/src/component/dispatcher"
+	private_protocol_pbdesc "github.com/atframework/atsf4g-go/src/component/protocol/private/pbdesc/protocol/pbdesc"
+	public_protocol_common "github.com/atframework/atsf4g-go/src/component/protocol/public/common/protocol/common"
 
 	data "github.com/atframework/atsf4g-go/src/lobbysvr/data"
 
@@ -126,7 +128,7 @@ func (m *UserUnlockManager) OnUserUnlockDataChangeInner(ctx cd.RpcContext, condT
 				if unit == nil {
 					continue
 				}
-				if m.CheckFunctionUnlock(ctx, unit.UnlockConditions) {
+				if m.CheckFunctionUnlock(ctx, slices.All(unit.UnlockConditions)) {
 					unlockIDs = append(unlockIDs, unit.ID)
 				}
 			}
@@ -138,13 +140,16 @@ func (m *UserUnlockManager) OnUserUnlockDataChangeInner(ctx cd.RpcContext, condT
 }
 
 // CheckFunctionUnlock 判断条件是否满足
-func (m *UserUnlockManager) CheckFunctionUnlock(ctx cd.RpcContext, conditions []*public_protocol_common.Readonly_DFunctionUnlockCondition) bool {
+func (m *UserUnlockManager) CheckFunctionUnlock(ctx cd.RpcContext, conditions iter.Seq2[int, public_protocol_common.Readonly_DFunctionUnlockCondition]) bool {
 	if m == nil {
 		return false
 	}
+	if conditions == nil {
+		return true
+	}
 	result := true
 	for _, cond := range conditions {
-		if cond == nil {
+		if cond.IsNil() {
 			continue
 		}
 		switch cond.GetConditionTypeOneofCase() {
@@ -188,14 +193,14 @@ func (m *UserUnlockManager) DebugForceTrigger(ctx cd.RpcContext, functionID publ
 	return nil
 }
 
-func (m *UserUnlockManager) CheckTimeUnlockConditnion(ctx cd.RpcContext, cond *public_protocol_common.Readonly_DFunctionUnlockCondition) bool {
+func (m *UserUnlockManager) CheckTimeUnlockConditnion(ctx cd.RpcContext, cond public_protocol_common.Readonly_DFunctionUnlockCondition) bool {
 	if cond.GetUnlockTimepoint().GetStartTimepoint().GetSeconds() > ctx.GetNow().Unix() {
 		return false
 	}
 	return true
 }
 
-func (m *UserUnlockManager) CheckPlayerLevelConditnion(ctx cd.RpcContext, cond *public_protocol_common.Readonly_DFunctionUnlockCondition) bool {
+func (m *UserUnlockManager) CheckPlayerLevelConditnion(ctx cd.RpcContext, cond public_protocol_common.Readonly_DFunctionUnlockCondition) bool {
 	userBasicMgr := data.UserGetModuleManager[logic_user.UserBasicManager](m.GetOwner())
 	if userBasicMgr == nil {
 		return false

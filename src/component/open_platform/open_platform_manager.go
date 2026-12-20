@@ -83,7 +83,7 @@ func (m *openPlatformManagerImpl) Reload() error {
 	}
 
 	m.configureLock.Lock()
-	m.configureData = configureData.ToReadonly()
+	m.configureData = new(configureData.AsReadonly())
 	m.configureLock.Unlock()
 	return nil
 }
